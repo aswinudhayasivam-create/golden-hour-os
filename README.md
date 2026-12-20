@@ -94,6 +94,13 @@ and `ALLOW_DEMO_ROLE_HEADER=false` for anything real.
 | `/*` | the same contract at the root, for the tests and our own page |
 | `/app/` | our own page, kept separately (`public/app/`), with `/app/qr/:token` |
 
+The canonical submission is the team's build at `/` (`public/team/`); `/app/` is our own
+page, kept for the fixture replay and not part of the demo path. Both mounts answer the
+same contract, so a judge can call either.
+
+`ALLOW_DEMO_ROLE_HEADER=true` is set only so the no-login demo works on the free tier;
+with it off, every staff call needs a JWT and the bystander page still works.
+
 `GET /api/health` and `GET /health` both answer. The team's client sends `X-Role`
 (plus `X-Hospital-Id` for the hospital role) and `Authorization: Bearer` when it has
 signed in; both are honoured.
