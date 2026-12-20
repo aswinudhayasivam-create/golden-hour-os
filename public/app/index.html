@@ -297,7 +297,7 @@ select.hsel{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--
 
         <div class="alertbar blue" style="margin:10px 0 0" id="bystanderClockLine">
           ⏱ Golden Hour <b id="bClock">60:00</b> left · demo ×30<br>
-          <span style="font-weight:500">Location shared with dispatch (simulated GPS). Your phone location is not captured in this prototype. Allergy warning only is shown to bystanders; other medical details stay private.</span>
+          <span style="font-weight:500">Location shared with dispatch (simulated GPS). Your phone location is not captured in this prototype. Medical details stay private: this screen shows no condition, no drug and no blood type.</span>
         </div>
 
         <a class="call112" href="tel:112">📞 Call 112 <small>emergency · always available</small></a>
@@ -473,11 +473,11 @@ var TIME_SCALE = 30; /* demo clock + ETAs share this speed, labelled in UI */
 function seedDB(){
   /* Pre-paint only: the service's Section 13 seed replaces this on the first /state call. */
   return {
-    patient:{age:30,sex:"Not recorded",bloodGroup:"O+",allergy:"Penicillin (Medical ID, simulated)"},
+    patient:{age:30,sex:"Not recorded",bloodGroup:"O+",allergy:"private (no Medical ID in this demo)"},
     hospitals:[
-      {id:"city",name:"City General Hospital",travelMin:5,surgeon:false,ct:false,icu:2,ventilators:1,blood:{"O+":2,"O-":0,"A+":1,"A-":0,"B+":1,"B-":0,"AB+":0,"AB-":0},confirmedMin:24,by:"Nurse Priya",x:150,y:110},
+      {id:"city",name:"Government Hospital Sriperumbudur",travelMin:5,surgeon:false,ct:false,icu:2,ventilators:1,blood:{"O+":2,"O-":0,"A+":1,"A-":0,"B+":1,"B-":0,"AB+":0,"AB-":0},confirmedMin:24,by:"Nurse Priya",x:150,y:110},
       {id:"metro",name:"Metro Multispeciality",travelMin:8,surgeon:true,ct:false,icu:4,ventilators:3,blood:{"O+":4,"O-":1,"A+":3,"A-":0,"B+":2,"B-":0,"AB+":1,"AB-":0},confirmedMin:60,by:"Dr. Rao",x:440,y:100},
-      {id:"arogya",name:"Arogya Trauma Centre",travelMin:12,surgeon:true,ct:true,icu:3,ventilators:4,blood:{"O+":6,"O-":2,"A+":4,"A-":1,"B+":3,"B-":1,"AB+":1,"AB-":0},confirmedMin:12,by:"Dr. Meena",x:500,y:285},
+      {id:"arogya",name:"CMC Vellore Ranipet Campus",travelMin:12,surgeon:true,ct:true,icu:3,ventilators:4,blood:{"O+":6,"O-":2,"A+":4,"A-":1,"B+":3,"B-":1,"AB+":1,"AB-":0},confirmedMin:12,by:"Dr. Meena",x:500,y:285},
       {id:"district",name:"District Govt Hospital",travelMin:15,surgeon:true,ct:true,icu:5,ventilators:2,blood:{"O+":8,"O-":3,"A+":5,"A-":1,"B+":4,"B-":1,"AB+":2,"AB-":1},confirmedMin:450,by:"Staff Kumar",x:205,y:320}
     ],
     ambulances:[
@@ -632,7 +632,7 @@ function toRecord(snap){
     ambulances:ambulances,
     patient:{age:30, sex:"Not recorded",
       bloodGroup:(inc && inc.bloodGroup) ? inc.bloodGroup : "",
-      allergy:(inc && inc.bloodGroup) ? "Penicillin (Medical ID, simulated)" : ""},
+      allergy:(inc && inc.bloodGroup) ? "private (no Medical ID in this demo)" : ""},
     incident:inc ? {id:inc.id, status:inc.status, location:inc.location, mechanism:inc.mechanism,
       ambulanceId:inc.ambulanceId || null, destinationId:inc.destinationId || null,
       guideStepsDone:inc.guideStepsDone || 0,
@@ -978,7 +978,7 @@ function renderGuideZone(){
     +'<button id="langEn" class="'+(S.lang==="en"?"on":"")+'">English</button></div>'
     +'<button class="btn" id="voiceBtn" aria-label="Listen to guidance">🔊 Listen</button></div>'
     +(S.voiceNote?'<div class="alertbar amber">'+esc(S.voiceNote)+'</div>':"")
-    +'<div class="alertbar amber">⚠ <span class="ta">அலர்ஜி எச்சரிக்கை: Penicillin</span> — Allergy warning only. Other medical details stay private.</div>'
+    +'<div class="alertbar amber">⚠ <span class="ta">அலர்ஜி எச்சரிக்கை: not recorded</span> — Medical details are private and not shown here.</div>'
     +'<h3 style="margin:4px 0 10px">First-aid guide <span class="ta" style="color:var(--muted);font-weight:600">· முதலுதவி வழிகாட்டி</span></h3>'
     +'<ol class="guide" id="guideList"></ol>'
     +'<div class="alertbar blue" style="margin-top:14px">🛡 Good-faith helpers are protected under Sec. 134A (Motor Vehicles Act, Good Samaritan provisions) when they help honestly and without expectation of reward. Your location goes to the dispatch centre; a tracking link goes only to the patient\'s registered family contact — your location is not shared with family.</div>';
@@ -1532,7 +1532,7 @@ function runReplay(){
     return wait(1500);
   })
   .then(function(){replaySay("Replay: severity → CRITICAL. Router hard gate rejects hospitals without surgeon + CT…");return submitTriage()})
-  .then(function(){replaySay("Replay: nearest hospitals rejected — Arogya Trauma Centre selected, ambulance dispatched");return wait(2000)})
+  .then(function(){replaySay("Replay: nearest hospitals rejected — CMC Vellore Ranipet Campus selected, ambulance dispatched");return wait(2000)})
   .then(function(){switchView("hospital");replaySay("Replay: ATMIST handover already at the hospital, ETA updating live");return wait(1800)})
   .then(function(){
     S.prepDone={0:true,1:true,2:true,3:true};renderPrep();
@@ -1541,7 +1541,7 @@ function runReplay(){
   .then(function(){switchView("integration");replaySay("Replay complete: simulated backend, production-style contract — every call logged with its role.");return wait(1500)})
   .then(function(){
     S.replaying=false;$("replayBar").classList.remove("show");$("replayBtn").disabled=false;
-    toast("▶ Replay complete — try turning off Arogya's CT/surgeon, re-run router, see routing block");
+    toast("▶ Replay complete — try turning off the selected hospital's CT/surgeon, re-run router, see routing block");
   });
 }
 function runReplayBlocked(){
@@ -1550,7 +1550,7 @@ function runReplayBlocked(){
   switchView("dispatch");
   replaySay("Replay: fresh state — Arogya's CT is switched off before the crash");
   resetAll(true).then(function(){return startIncident()})
-  .then(function(){replaySay("Replay: the hospital desk turns Arogya's CT off (capability edit, freshness resets)");return Api.updateCapability("arogya",{ct:false})})
+  .then(function(){replaySay("Replay: the hospital desk turns the selected hospital's CT off (capability edit, freshness resets)");return Api.updateCapability("arogya",{ct:false})})
   .then(function(){return wait(1000)})
   .then(function(){switchView("bystander");replaySay("Replay: bystander scans the QR, answers E2 V2 M4 + severe bleeding + no helmet");return wait(1000)})
   .then(function(){
