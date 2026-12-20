@@ -61,7 +61,8 @@ function createApp(opts = {}) {
     for (const b of blood) { (stock[b.hospital_id] = stock[b.hospital_id] || {})[b.blood_group] = b.units; }
     return rows.map((r) => ({
       id: r.id, name: r.name, etaMinutes: r.eta_minutes, x: r.x, y: r.y,
-      traumaSurgeon: Boolean(r.trauma_surgeon), ct: Boolean(r.ct),
+      // Three-state strings, passed through as they are stored.
+      traumaSurgeon: r.trauma_surgeon, ct: r.ct,
       icuBeds: r.icu_beds, ventilators: r.ventilators,
       lastConfirmedAt: r.last_confirmed_at, lastConfirmedBy: r.last_confirmed_by,
       bloodStock: Object.fromEntries(L.BLOOD_GROUPS.map((g) => [g, (stock[r.id] && stock[r.id][g]) || 0]))
@@ -223,7 +224,9 @@ function createApp(opts = {}) {
           selected,
           selectionKind: selected ? selectionKind : null,
           selectedNotEligible: selected && !gatePass,
-          traumaSurgeon: !!cap.traumaSurgeon, ct: !!cap.ct, icuBeds: cap.icuBeds, ventilators: cap.ventilators
+          traumaSurgeon: cap.traumaSurgeon === 'yes', ct: cap.ct === 'yes',
+          traumaSurgeonState: cap.traumaSurgeon, ctState: cap.ct,
+          icuBeds: cap.icuBeds, ventilators: cap.ventilators
         };
       });
       const destScore = destHospital ? (evaluated.find((e) => e.hospitalId === destHospital.id) || {}).score : undefined;
@@ -618,9 +621,15 @@ function createApp(opts = {}) {
     const cap = db.prepare('SELECT * FROM hospital_capability WHERE hospital_id = ?').get(id);
     if (!cap) return fail(res, 404, 'NO_CAPABILITY', `No capability row for ${id}.`);
     const body = req.body || {};
+    // Accept 'yes'/'no'/'unverified' (and true/false from the demo editor, which only ever
+    // sets a facility's own confirmed state).
+    const asState = (v, fallback) => (v === undefined ? fallback
+      : v === true || v === 'yes' ? 'yes'
+        : v === 'unverified' ? 'unverified'
+          : 'no');
     const next = {
-      traumaSurgeon: body.traumaSurgeon === undefined ? Boolean(cap.trauma_surgeon) : Boolean(body.traumaSurgeon),
-      ct: body.ct === undefined ? Boolean(cap.ct) : Boolean(body.ct),
+      traumaSurgeon: asState(body.traumaSurgeon, cap.trauma_surgeon),
+      ct: asState(body.ct, cap.ct),
       icuBeds: body.icuBeds === undefined ? cap.icu_beds : L.clampInt(body.icuBeds, 0, 99, cap.icu_beds),
       ventilators: body.ventilators === undefined ? cap.ventilators : L.clampInt(body.ventilators, 0, 99, cap.ventilators)
     };
@@ -638,8 +647,8 @@ function createApp(opts = {}) {
     }
     const confirmedBy = String(body.confirmedBy || `${req.auth.role === 'hospital' ? 'Hospital staff' : 'Admin'} (${req.auth.via === 'jwt' ? 'signed in' : 'demo'})`);
     db.prepare('UPDATE hospital_capability SET trauma_surgeon = ?, ct = ?, icu_beds = ?, ventilators = ?, last_confirmed_at = ?, last_confirmed_by = ? WHERE hospital_id = ?')
-      .run(next.traumaSurgeon ? 1 : 0, next.ct ? 1 : 0, next.icuBeds, next.ventilators, Date.now(), confirmedBy, id);
-    audit(req.auth.role, 'hospitals/capability', `${hospital.name}: surgeon ${next.traumaSurgeon ? 'YES' : 'NO'}, CT ${next.ct ? 'YES' : 'NO'}, ICU ${next.icuBeds}, vent ${next.ventilators}, freshness reset`);
+      .run(next.traumaSurgeon, next.ct, next.icuBeds, next.ventilators, Date.now(), confirmedBy, id);
+    audit(req.auth.role, 'hospitals/capability', `${hospital.name}: surgeon ${next.traumaSurgeon}, CT ${next.ct}, ICU ${next.icuBeds}, vent ${next.ventilators}, freshness reset`);
 
     const inc = getCurrentIncident();
     if (inc && getTriage(inc.id)) {

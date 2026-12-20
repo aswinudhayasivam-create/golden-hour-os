@@ -77,7 +77,9 @@ function seed(db, now = Date.now()) {
 
   for (const h of SEED_HOSPITALS) {
     insertHospital.run(h.id, h.name, h.etaMinutes, h.x, h.y);
-    insertCap.run(h.id, h.traumaSurgeon, h.ct, h.icuBeds, h.ventilators, now - Math.round(h.ageHours * HOUR), h.confirmedBy);
+    // The seed's booleans become explicit states; a row that was never confirmed would
+    // be 'unverified', not 'no'.
+    insertCap.run(h.id, h.traumaSurgeon ? 'yes' : 'no', h.ct ? 'yes' : 'no', h.icuBeds, h.ventilators, now - Math.round(h.ageHours * HOUR), h.confirmedBy);
     for (const [group, units] of Object.entries(h.bloodStock)) insertBlood.run(h.id, group, units);
   }
   for (const a of SEED_AMBULANCES) insertAmb.run(a.id, a.etaMinutes, a.status, a.x, a.y);

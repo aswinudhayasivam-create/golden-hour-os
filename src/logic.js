@@ -79,8 +79,24 @@ function round2(n) {
   return Math.round(n * 100) / 100;
 }
 
+// 5.2a Capability values are three-state: 'yes', 'no' and 'unverified'.
+// 'unverified' means no public confirmation was found either way, which is not the same as
+// 'no': a notice that does not list a scanner does not say the hospital lacks one. The gate
+// treats unverified as not-passed for a CRITICAL patient - we cannot vouch for the one thing
+// the injury needs - but every reason string says "unverified", never "absent", and the
+// facility stays in the table with its score so a dispatcher can override with a reason.
+const CAPABILITY_STATES = ['yes', 'no', 'unverified'];
+
+function capabilityState(value) {
+  if (value === true || value === 1 || value === 'yes') return 'yes';
+  if (value === 'unverified') return 'unverified';
+  return 'no';
+}
+
 // 5.2 capability + penalties for one hospital. Returns score, gate result and breakdown.
 function scoreHospital(hospital, triage, bloodGroup, now) {
+  const surgeonState = capabilityState(hospital.traumaSurgeon);
+  const ctState = capabilityState(hospital.ct);
   const ageHours = staleHoursAt(hospital.lastConfirmedAt, now);
   const stale = ageHours > STALE_PENALTY_HOURS;
   const excluded = ageHours > STALE_EXCLUDE_HOURS;
@@ -89,16 +105,19 @@ function scoreHospital(hospital, triage, bloodGroup, now) {
 
   const parts = [];
   let capability = 0;
-  if (hospital.traumaSurgeon) { capability += 40; parts.push('surgeon +40'); }
-  if (hospital.ct) { capability += 30; parts.push('CT +30'); }
+  if (surgeonState === 'yes') { capability += 40; parts.push('surgeon +40'); }
+  if (ctState === 'yes') { capability += 30; parts.push('CT +30'); }
   if (hospital.icuBeds > 0) { capability += 15; parts.push(`ICU ${hospital.icuBeds} +15`); }
   if (hospital.ventilators > 0) { capability += 5; parts.push(`ventilator +5`); }
   if (bloodPoints > 0) { capability += bloodPoints; parts.push(`${bloodGroup} blood ${units}u +${bloodPoints}`); }
   if (parts.length === 0) parts.push('no capability points');
 
   const severity = triage.severity;
-  const missingSurgeon = !hospital.traumaSurgeon;
-  const missingCt = !hospital.ct;
+  // "missing" is anything the gate cannot vouch for, which includes unverified.
+  const missingSurgeon = surgeonState !== 'yes';
+  const missingCt = ctState !== 'yes';
+  const unverifiedSurgeon = surgeonState === 'unverified';
+  const unverifiedCt = ctState === 'unverified';
 
   // Rule 4: SERIOUS soft gate is a -35 penalty, never exclusion.
   if (severity === SERIOUS && (missingSurgeon || missingCt)) {
@@ -127,16 +146,20 @@ function scoreHospital(hospital, triage, bloodGroup, now) {
     eligible = !missingSurgeon && !missingCt && !excluded;
     gate = eligible ? 'pass' : 'fail';
     if (excluded) gateReason = `Excluded: data stale >6h (${ageHours.toFixed(1)}h old)`;
-    else if (missingSurgeon && missingCt) gateReason = 'Hard gate FAIL: no trauma surgeon, no CT';
-    else if (missingCt) gateReason = 'Hard gate FAIL: no CT';
-    else if (missingSurgeon) gateReason = 'Hard gate FAIL: no trauma surgeon';
+    else if (missingSurgeon && missingCt) {
+      gateReason = `Hard gate FAIL: ${unverifiedSurgeon ? 'trauma surgeon unverified' : 'no trauma surgeon'}, ${unverifiedCt ? 'CT unverified' : 'no CT'}`;
+    } else if (missingCt) gateReason = `Hard gate FAIL: ${unverifiedCt ? 'CT unverified - no public confirmation' : 'no CT'}`;
+    else if (missingSurgeon) gateReason = `Hard gate FAIL: ${unverifiedSurgeon ? 'trauma surgeon unverified - no public confirmation' : 'no trauma surgeon'}`;
     else gateReason = 'Eligible';
   } else {
     eligible = !excluded;
     gate = eligible ? 'pass' : 'fail';
     if (excluded) gateReason = `Excluded: data stale >6h (${ageHours.toFixed(1)}h old)`;
     else if (severity === SERIOUS && (missingSurgeon || missingCt)) {
-      gateReason = `Soft gate: ${missingCt ? 'no CT' : 'no trauma surgeon'} (-35 applied)`;
+      const which = missingCt
+        ? (unverifiedCt ? 'CT unverified - no public confirmation' : 'no CT')
+        : (unverifiedSurgeon ? 'trauma surgeon unverified - no public confirmation' : 'no trauma surgeon');
+      gateReason = `Soft gate: ${which} (-35 applied)`;
     } else gateReason = 'Eligible';
   }
 
@@ -148,6 +171,8 @@ function scoreHospital(hospital, triage, bloodGroup, now) {
     gate,
     gateReason,
     eligible,
+    ctState,
+    surgeonState,
     excluded,
     staleHours: Math.round(ageHours * 10) / 10,
     breakdown: parts.join(', '),
@@ -288,7 +313,7 @@ function buildAtmist({ incident, triage, destination, etaMinutes, now = Date.now
 }
 
 module.exports = {
-  CRITICAL, SERIOUS, MINOR, BLOOD_GROUPS,
+  CRITICAL, SERIOUS, MINOR, BLOOD_GROUPS, CAPABILITY_STATES, capabilityState,
   STALE_PENALTY_HOURS, STALE_EXCLUDE_HOURS, ETA_CEILING_MINUTES, etaCeilingFor,
   computeTriage, bandFor, scoreHospital, evaluateRouting, nearestFresh,
   staleHoursAt, buildAtmist, formatTimeIST, clampInt
