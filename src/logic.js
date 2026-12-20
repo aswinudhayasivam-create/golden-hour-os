@@ -107,8 +107,10 @@ function scoreHospital(hospital, triage, bloodGroup, now) {
   let capability = 0;
   const assumedSurgeon = surgeonState === 'yes' && hospital.surgeonBasis === 'assumption';
   const assumedCt = ctState === 'yes' && hospital.ctBasis === 'assumption';
-  if (surgeonState === 'yes') { capability += 40; parts.push(assumedSurgeon ? 'surgeon +40 (assumed, not evidenced)' : 'surgeon +40'); }
-  if (ctState === 'yes') { capability += 30; parts.push(assumedCt ? 'CT +30 (assumed, not evidenced)' : 'CT +30'); }
+  const evidencedSurgeon = surgeonState === 'yes' && hospital.surgeonBasis === 'documented';
+  const evidencedCt = ctState === 'yes' && hospital.ctBasis === 'documented';
+  if (surgeonState === 'yes') { capability += 40; parts.push(assumedSurgeon ? 'surgeon +40 (assumed, not evidenced)' : evidencedSurgeon ? 'surgeon +40 (evidenced)' : 'surgeon +40'); }
+  if (ctState === 'yes') { capability += 30; parts.push(assumedCt ? 'CT +30 (assumed, not evidenced)' : evidencedCt ? 'CT +30 (evidenced)' : 'CT +30'); }
   if (hospital.icuBeds > 0) { capability += 15; parts.push(`ICU ${hospital.icuBeds} +15`); }
   if (hospital.ventilators > 0) { capability += 5; parts.push(`ventilator +5`); }
   if (bloodPoints > 0) { capability += bloodPoints; parts.push(`${bloodGroup} blood ${units}u +${bloodPoints}`); }
@@ -153,7 +155,7 @@ function scoreHospital(hospital, triage, bloodGroup, now) {
       gateReason = `Hard gate FAIL: ${unverifiedSurgeon ? 'trauma surgeon unverified' : 'no trauma surgeon'}, ${unverifiedCt ? 'CT unverified' : 'no CT'}`;
     } else if (missingCt) gateReason = `Hard gate FAIL: ${unverifiedCt ? 'CT unverified - no public confirmation' : 'no CT'}`;
     else if (missingSurgeon) gateReason = `Hard gate FAIL: ${unverifiedSurgeon ? 'trauma surgeon unverified - no public confirmation' : 'no trauma surgeon'}`;
-    else gateReason = (assumedSurgeon || assumedCt) ? 'Eligible - capability assumed for this run, not evidenced' : 'Eligible';
+    else gateReason = (assumedSurgeon || assumedCt) ? 'Eligible - capability assumed for this run, not evidenced' : 'Eligible - capability evidenced by public record';
   } else {
     eligible = !excluded;
     gate = eligible ? 'pass' : 'fail';

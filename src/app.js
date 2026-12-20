@@ -61,8 +61,10 @@ function createApp(opts = {}) {
     for (const b of blood) { (stock[b.hospital_id] = stock[b.hospital_id] || {})[b.blood_group] = b.units; }
     return rows.map((r) => {
       const meta = SEED_HOSPITAL_META[r.id] || {};
-      // A facility that has confirmed its own capability supersedes the seed's basis.
-      const selfConfirmed = r.last_confirmed_by && r.last_confirmed_by !== DEMO_FRESHNESS;
+      // A facility that has confirmed its own capability supersedes the seed's basis: a
+      // staff save is the facility saying so, which is evidence, not an assumption.
+      const selfConfirmed = Boolean(r.last_confirmed_by && r.last_confirmed_by !== DEMO_FRESHNESS);
+      const basisOf = (value, seeded) => (selfConfirmed && value === 'yes' ? 'documented' : seeded);
       return {
       id: r.id, name: r.name, etaMinutes: r.eta_minutes, x: r.x, y: r.y,
       // Three-state strings, passed through as they are stored.
@@ -244,6 +246,7 @@ function createApp(opts = {}) {
           selectedNotEligible: selected && !gatePass,
           traumaSurgeon: cap.traumaSurgeon === 'yes', ct: cap.ct === 'yes',
           corridorNote: cap.corridorNote || null,
+          source: cap.source || null, surgeonBasis: cap.surgeonBasis || null, ctBasis: cap.ctBasis || null,
           traumaSurgeonState: cap.traumaSurgeon, ctState: cap.ct,
           icuBeds: cap.icuBeds, ventilators: cap.ventilators
         };

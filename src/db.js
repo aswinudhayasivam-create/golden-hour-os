@@ -11,11 +11,12 @@ const HOUR = 3600 * 1000;
 // facilities the evidence record covers, plus the district hospital that anchors the
 // western end of the corridor.
 //
-// Capability is three-state and comes from data/capability_evidence.csv's status columns,
-// never from data/capability_seed_sourced.csv's run-assumed booleans: 'unverified' means no
-// public confirmation was found either way, which is not 'no'. Where a field is 'yes'
-// because the run assumes it rather than because a source evidences it, basis says
-// 'assumption' and the router table says so on the row.
+// Capability is three-state and comes from the sourced status columns, never from the
+// run-assumed booleans: 'evidenced' means a cited source supports the field, 'assumed'
+// means no source either way, 'unverified' means the record was checked and does not
+// evidence the capability. 'unverified' is not 'no': a notice that does not list a scanner
+// does not say the hospital lacks one. Each row carries the basis per field and the source
+// that supports it, so a reader can open the source.
 //
 // Freshness is a demonstration value, not a facility confirmation: no hospital on this
 // corridor publishes a confirmation timestamp, so the row says so where a reader can see it.
@@ -25,26 +26,26 @@ const ZERO_BLOOD = { 'O+': 0, 'O-': 0, 'A+': 0, 'A-': 0, 'B+': 0, 'B-': 0, 'AB+'
 
 const SEED_HOSPITALS = [
   { id: 'city', name: 'Kalaignar Centenary Super Speciality Hospital', etaMinutes: 12, x: 22, y: 30,
-    traumaSurgeon: 'unverified', ct: 'unverified', icuBeds: 50, ventilators: 1, ageHours: 0.4,
+    traumaSurgeon: 'unverified', ct: 'yes', icuBeds: 50, ventilators: 1, ageHours: 0.4,
     confirmedBy: DEMO_FRESHNESS, bloodStock: { ...ZERO_BLOOD },
-    source: 'DMRHS and DIPR (S7, S8)', surgeonBasis: 'unverified', ctBasis: 'unverified', bloodStockPublished: false,
-    note: '1,000 beds and 15 operating theatres published; 50 ICU beds reported at the first anniversary. No equipment list or duty roster published.' },
+    source: 'DMRHS and DIPR (S7, S8); PWD Policy Note 2024-25 (S24)', surgeonBasis: 'unverified', ctBasis: 'documented', bloodStockPublished: false,
+    note: '1,000 beds and 15 operating theatres published; 50 ICU beds at the first anniversary. Block C is described in the PWD Policy Note 2024-25 as equipped with investigations including CT and MRI. No trauma service designation and no named trauma surgeon found, so the surgeon row stays unverified.' },
   { id: 'metro', name: 'Government Hospital Sriperumbudur', etaMinutes: 8, x: 68, y: 24,
     traumaSurgeon: 'unverified', ct: 'unverified', icuBeds: 50, ventilators: 0, ageHours: 1.0,
     confirmedBy: DEMO_FRESHNESS, bloodStock: { ...ZERO_BLOOD },
     source: 'DIPR (S5), Dinakaran (S20)', surgeonBasis: 'unverified', ctBasis: 'unverified', bloodStockPublished: false,
-    note: '50-bed critical care block opened 18 Nov 2026 with accident wards, an emergency OT, laboratory, blood storage and dialysis. CT was sanctioned in Dec 2024 (Rs 3.22 crore); installation is not evidenced either way.' },
+    note: '50-bed critical care block opened 18 Nov 2026 with accident wards, an emergency OT, laboratory, blood storage and dialysis. A CT facility was sanctioned in Dec 2024, G.O.(Ms) No.396 dated 06.12.2024, Rs 3.22 crore; a sanction is not a scanner in service and the directorate facility page lists none, so CT stays unverified. No public record of a trauma surgeon was found.' },
   { id: 'arogya', name: 'CMC Vellore Ranipet Campus', etaMinutes: 14, x: 80, y: 72,
     traumaSurgeon: 'yes', ct: 'yes', icuBeds: 1, ventilators: 1, ageHours: 0.2,
     confirmedBy: DEMO_FRESHNESS, bloodStock: { ...ZERO_BLOOD },
-    source: 'CMC Vellore campus page (S12)', surgeonBasis: 'assumption', ctBasis: 'assumption', bloodStockPublished: false,
+    source: 'CMC Vellore Year Book 2025-26 (S22); The Hindu 07.11.2022 (S23)', surgeonBasis: 'documented', ctBasis: 'documented', bloodStockPublished: false,
     corridorNote: 'about 11 km past the corridor\'s western end, not a corridor facility',
-    note: 'Level 1 trauma care since Nov 2022: dedicated ambulance entry, 6 trauma operating theatres, radiology suite, 112 ward and ICU beds. Surgeon cover and CT are run assumptions for this demo, not evidence.' },
+    note: 'Documented Level 1 trauma care: dedicated ambulance entry, six trauma operating theatres, 24-hour on-site trauma teams and a 128-slice CT scanner (CMC Year Book 2025-26). The trauma centre head, general surgeon Dr Sukria Nayak, is named in The Hindu, 7 November 2022.' },
   { id: 'district', name: 'Government Head Quarters Hospital Walajah', etaMinutes: 15, x: 35, y: 82,
     traumaSurgeon: 'unverified', ct: 'yes', icuBeds: 1, ventilators: 2, ageHours: 7.5,
     confirmedBy: DEMO_FRESHNESS, bloodStock: { ...ZERO_BLOOD },
-    source: 'DMRHS facility list (S1)', surgeonBasis: 'unverified', ctBasis: 'sourced', bloodStockPublished: false,
-    note: '330 beds; CT, blood bank, ventilator, full laboratory and 108 ambulance published; on the GOI-funded trauma care list. No duty roster published.' }
+    source: 'DMRHS facility page (S25)', surgeonBasis: 'unverified', ctBasis: 'documented', bloodStockPublished: false,
+    note: '330 beds; the DMRHS facility page lists CT SCAN, and CT is described there in 2025 and 2026 reporting. Blood bank, ventilator, laboratory and 108 ambulance published. The only staffing document found lists the general surgery post under specialty vacancy, which evidences nothing either way, so the surgeon row stays unverified.' }
 ];
 
 const SEED_HOSPITAL_META = Object.fromEntries(SEED_HOSPITALS.map((h) => [h.id, {
