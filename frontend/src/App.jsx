@@ -187,7 +187,7 @@ var demoClockScale = 30,
 function seedHospitals(e) {
   return [{
     id: `city`,
-    name: `City General Hospital`,
+    name: `Government Hospital Sriperumbudur`,
     etaMinutes: 5,
     x: 22,
     y: 30,
@@ -231,7 +231,7 @@ function seedHospitals(e) {
     }
   }, {
     id: `arogya`,
-    name: `Arogya Trauma Centre`,
+    name: `CMC Vellore Ranipet Campus`,
     etaMinutes: 12,
     x: 80,
     y: 72,
@@ -563,7 +563,7 @@ var mockAdapter = {
         mechanism: `Two-wheeler crash (simulated)`,
         patientAge: `Approx. 30s`,
         bloodGroup: `O+`,
-        allergyWarning: `Penicillin allergy (simulated Medical ID)`,
+        allergyWarning: `private and not shown here; this demo records no condition, drug or blood type`,
         status: `detected`,
         ambulanceId: null,
         ambulanceDispatchedAt: null,
@@ -1253,7 +1253,7 @@ function BystanderScreen({
   }, [t?.incident?.id, t?.incident?.guideStepsDone]);
   let S = t?.incident ?? null,
     C = t?.routing ?? null;
-  return <div className="min-h-screen bg-[#f6f7f9] text-[#101828] pb-24">{<main className="max-w-[560px] mx-auto px-4 pt-5 space-y-4">{<div className="bg-white border border-[#e4e7ec] rounded-[14px] p-4 shadow-sm space-y-3">{<div className="flex items-start justify-between gap-3">{<div>{<h1 className="text-xl font-bold text-[#101828] leading-tight">{a === `ta` ? `உதவி வருகிறது` : `Help is coming`}</h1>}{<p className="text-xs text-[#667085] mt-1 font-mono">QR · {e}</p>}</div>}{<button type="button" onClick={() => o(e => e === `ta` ? `en` : `ta`)} className="px-3 py-2 min-h-[40px] rounded-lg border border-[#d0d5dd] bg-[#f9fafb] text-xs font-semibold text-[#101828] hover:bg-[#f2f4f7] whitespace-nowrap shrink-0">{a === `ta` ? `English` : `தமிழ்`}</button>}</div>}{<Countdown detectedAt={S?.detectedAt} demoScale={t?.demoScale ?? 30} variant="light" />}{S && S.qrToken && S.qrToken !== e && <div role="alert" className="p-3 rounded-lg bg-[#fef3f2] border border-[#fecdca] text-xs text-[#b42318]"><span className="font-semibold">This sticker is not the active incident. </span>Scanned <span className="font-mono">{e}</span>, active <span className="font-mono">{S.qrToken}</span>. Triage will be refused until you scan the sticker on this vehicle.</div>}{<p className="text-xs text-[#475467] leading-relaxed">Location shared with dispatch (simulated GPS). Your phone location is not captured in this prototype. Allergy warning only is shown to bystanders; private medical details stay hidden.</p>}{S?.allergyWarning && <div className="flex items-start gap-2.5 p-3 rounded-lg bg-[#fef3c7] border border-[#f59e0b]/40 text-xs text-[#92400e]">{<Rt className="w-4 h-4 shrink-0 mt-0.5" />}{<div>{<span className="font-semibold">Allergy warning: </span>}{<span>{S.allergyWarning}</span>}</div>}</div>}{t?.simulated && <div className="p-2.5 rounded-lg bg-[#fef3c7] border border-[#f59e0b]/40 text-xs font-medium text-[#92400e]">SIMULATED — synthetic demo incident. No real crash, no real patient.</div>}</div>}{S ? s === 0 ? <section className="bg-white border border-[#e4e7ec] rounded-[14px] p-5 shadow-sm space-y-4">{<div className="flex items-center justify-between gap-2">{<div>{<h2 className="text-base font-bold text-[#101828]">{a === `ta` ? `முதலுதவி வழிகாட்டி (4 படிகள்)` : `First-aid guide (4 steps)`}</h2>}{<p className="text-xs text-[#667085] mt-0.5">{a === `ta` ? `செய்த படிகளைத் தொடவும்` : `Tap each step as you do it`}</p>}</div>}{<button type="button" onClick={function () {
+  return <div className="min-h-screen bg-[#f6f7f9] text-[#101828] pb-24">{<main className="max-w-[560px] mx-auto px-4 pt-5 space-y-4">{<div className="bg-white border border-[#e4e7ec] rounded-[14px] p-4 shadow-sm space-y-3">{<div className="flex items-start justify-between gap-3">{<div>{<h1 className="text-xl font-bold text-[#101828] leading-tight">{a === `ta` ? `உதவி வருகிறது` : `Help is coming`}</h1>}{<p className="text-xs text-[#667085] mt-1 font-mono">QR · {e}</p>}</div>}{<button type="button" onClick={() => o(e => e === `ta` ? `en` : `ta`)} className="px-3 py-2 min-h-[40px] rounded-lg border border-[#d0d5dd] bg-[#f9fafb] text-xs font-semibold text-[#101828] hover:bg-[#f2f4f7] whitespace-nowrap shrink-0">{a === `ta` ? `English` : `தமிழ்`}</button>}</div>}{<Countdown detectedAt={S?.detectedAt} demoScale={t?.demoScale ?? 30} variant="light" />}{S && S.qrToken && S.qrToken !== e && <div role="alert" className="p-3 rounded-lg bg-[#fef3f2] border border-[#fecdca] text-xs text-[#b42318]"><span className="font-semibold">This sticker is not the active incident. </span>Scanned <span className="font-mono">{e}</span>, active <span className="font-mono">{S.qrToken}</span>. Triage will be refused until you scan the sticker on this vehicle.</div>}{<p className="text-xs text-[#475467] leading-relaxed">Location shared with dispatch (simulated GPS). Your phone location is not captured in this prototype. Medical details stay private: this screen shows no condition, no drug and no blood type.</p>}{S?.allergyWarning && <div className="flex items-start gap-2.5 p-3 rounded-lg bg-[#fef3c7] border border-[#f59e0b]/40 text-xs text-[#92400e]">{<Rt className="w-4 h-4 shrink-0 mt-0.5" />}{<div>{<span className="font-semibold">Medical details: </span>}{<span>{S.allergyWarning}</span>}</div>}</div>}{t?.simulated && <div className="p-2.5 rounded-lg bg-[#fef3c7] border border-[#f59e0b]/40 text-xs font-medium text-[#92400e]">SIMULATED — synthetic demo incident. No real crash, no real patient.</div>}</div>}{S ? s === 0 ? <section className="bg-white border border-[#e4e7ec] rounded-[14px] p-5 shadow-sm space-y-4">{<div className="flex items-center justify-between gap-2">{<div>{<h2 className="text-base font-bold text-[#101828]">{a === `ta` ? `முதலுதவி வழிகாட்டி (4 படிகள்)` : `First-aid guide (4 steps)`}</h2>}{<p className="text-xs text-[#667085] mt-0.5">{a === `ta` ? `செய்த படிகளைத் தொடவும்` : `Tap each step as you do it`}</p>}</div>}{<button type="button" onClick={function () {
             if (p(null), typeof window > `u` || !(`speechSynthesis` in window)) {
               p(a === `ta` ? `Tamil voice not available on this phone — please read the Tamil text below.` : `Speech voice not available on this phone — please read the text below.`);
               return;
