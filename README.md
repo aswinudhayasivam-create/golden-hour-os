@@ -68,7 +68,7 @@ audit log with a timestamp.
 ## Team
 
 Wiz Tech, Madras Institute of Technology, Anna University: Aswin Udhaya Sivam,
-Anbuselvan R, Manoj P, Monish N N. The front end in `public/team/` is the team's React
+Anbuselvan R, Manoj P, Monish N. The front end in `public/team/` is the team's React
 build, served as delivered except for its API client and the display strings above. The backend in this repository was built to the team's master
 specification.
 
