@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: golden-hour-os
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: node src/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ALLOW_DEMO_ROLE_HEADER
+        value: "true"          # demo bridge for the no-login UI; false in production
+      - key: ESCALATION_DEADLINE_MS
+        value: "20000"
+      - key: DB_PATH
+        value: /tmp/golden-hour.db   # free tier has no disk: the seed rebuilds on restart

@@ -1,0 +1,179 @@
+# Golden Hour OS — backend (and the page it serves)
+
+Scan. Guide. Route. Save. Emergency care that saves crash victims.
+
+This is the Node 22 + Express 4 + `node:sqlite` backend for the master specification,
+built to the Section 11 API contract with the Section 13 schema and seed data. The
+frontend in `public/` is the team's page with one layer changed: its API client now
+speaks this contract instead of the old Flask service. The layout, the triage flow and
+the router screens are unchanged; the only other edits are seven display strings and the
+tab title, which still read "Golden Hour OS".
+
+## Theme and problem
+
+Theme 3, Emergency Care that Saves Crash Victims, Road Safety Innovation Challenge and
+Hackathon 2027, IIT Madras. Three delays cost lives after a crash: a bystander who does
+not know what to report, an ambulance routed to the nearest hospital rather than one
+that can treat the injury, and a receiving team that learns the condition when the
+doors open. MoRTH reports 5,03,945 road accidents and 1,84,769 deaths in India in 2025,
+a severity of 36.7 deaths per 100 accidents. Tamil Nadu recorded 71,221 accidents and
+18,503 deaths, the highest accident count of any State for the fifth year running.
+
+## What it does and who uses it
+
+A decision chain, not an SOS app. A bystander scans a QR sticker on the vehicle,
+answers four observable questions in Tamil or English, and the system computes a
+severity score, sends an ambulance to the scene, and picks a destination gated on
+hospital capability rather than distance. The receiving hospital gets an ATMIST card
+before the ambulance arrives and can acknowledge it. Four roles, four views of one
+incident: bystander (no login), dispatcher (control room), hospital staff (bound to one
+facility), admin. It strengthens 112 and 108 and does not replace them; a human
+dispatcher can always override with a recorded reason.
+
+## How it works
+
+One API, responses shaped per role on the server. React 18 front end, Node 22 and
+Express 4, SQLite via `node:sqlite`, JWT HS256 with scrypt. The router scores each
+hospital on surgeon, CT, ICU, ventilator, blood stock and ETA, then applies the
+freshness rule and the CRITICAL hard gate. Every score, gate, override, reroute and
+acknowledgement goes to the audit log.
+
+The path through it: the QR page opens an incident, which stamps detection; the four
+answers go to `POST /incidents/current/triage`, which clamps them, computes E+V+M and
+the severity band (severe bleeding or breathing difficulty forces CRITICAL), records
+the guidance time and runs the router. The router filters by the hard gate for
+CRITICAL, scores every hospital, ranks, and either sets a destination and sends the
+ATMIST pre-alert or leaves the destination PENDING with a blocked reason. The hospital
+console reads the same incident through its own role-shaped snapshot and
+`POST /pre-alerts/:id/acknowledge` closes the loop. A capability edit re-runs the router
+at once and cancels any pre-alert that no longer applies. A blocked case can be
+escalated; on the deadline the supervisor alarm fires and the nearest fresh hospital is
+taken as a labelled stabilise-then-transfer default. Every transition lands in the
+audit log with a timestamp.
+
+## Demo and pitch links
+
+- Demo video, 1:57: https://drive.google.com/file/d/1cPaESfddM3-2Cd_mG9bn8jZPn00XWLhN/view
+- Idea submission deck, PDF: https://drive.google.com/file/d/1ZqK2RxZuqT7qDwjlyob2B0YdkIOl24Tp/view
+- Pitch deck, PDF: https://drive.google.com/file/d/19c3TvUVDsN4xvhS5gZl_8PfMrlKQdgeo/view
+- Submission folder: https://drive.google.com/drive/folders/1bG2WqgYCFTl1R0blY0iaSEXisi3Jlthd
+
+## Team
+
+Wiz Tech, Madras Institute of Technology, Anna University: Aswin Udhaya Sivam,
+Anbuselvan R, Manoj P, Monish N N. The front end in `public/team/` is the team's React
+build, served as delivered except for its API client and the display strings above. The backend in this repository was built to the team's master
+specification.
+
+## Run it
+
+```bash
+npm install
+npm test              # 32 tests: Section 17 checkboxes as automated tests, plus exact-boundary guards
+npm start             # http://localhost:4000  (app + API on the same origin)
+```
+
+Environment (see `.env.example`): `PORT`, `JWT_SECRET`, `ALLOW_DEMO_ROLE_HEADER`,
+`ESCALATION_DEADLINE_MS`, `DB_PATH`. Defaults are demo-safe; set a real `JWT_SECRET`
+and `ALLOW_DEMO_ROLE_HEADER=false` for anything real.
+
+## What is served
+
+| Path | What |
+| --- | --- |
+| `/`, `/#/dispatch`, `/#/hospital`, `/#/admin`, `/#/qr/:token` | the team's React build (`public/team/`), hash routing |
+| `/assets/*` | that build's JS and CSS |
+| `/api/*` | the Section 11 contract, exactly as the team frontend calls it |
+| `/*` | the same contract at the root, for the tests and our own page |
+| `/app/` | our own page, kept separately (`public/app/`), with `/app/qr/:token` |
+
+`GET /api/health` and `GET /health` both answer. The team's client sends `X-Role`
+(plus `X-Hospital-Id` for the hospital role) and `Authorization: Bearer` when it has
+signed in; both are honoured.
+
+## Fixtures for our page
+
+`node scripts/record-fixtures.js` drives the service through seven demo steps and
+records every role's snapshot into `public/app/fixtures.js`. Opening our page with
+`?mock=1` replays them behind the identical adapter with a SIMULATED banner. Re-record
+after any change to the API or the seed.
+
+## Demo users
+
+| user | password | role |
+| --- | --- | --- |
+| dispatch | `GoldenHour!Dispatch1` | dispatch |
+| hospital | `GoldenHour!Hospital1` | hospital (Arogya) |
+| admin | `GoldenHour!Admin1` | admin |
+
+Passwords live here only; change them before any real deployment. With
+`ALLOW_DEMO_ROLE_HEADER=true` the page's `X-Role` header is accepted so the no-login
+demo works; set it to `false` and unauthenticated staff calls return 403.
+
+## What is real and what is simulated
+
+Real: the service, the SQLite database, the triage maths, the router, the ATMIST
+pre-alert and acknowledgement, role-shaped responses, the audit log, idempotent
+alerts, the escalation timer.
+
+Simulated and labelled: crash detection, GPS, the hospital and ambulance seed data,
+family SMS, volunteer alerts, the district reply, the schematic map, Medical ID
+contents. Severity is a GCS-style triage screen, not a diagnosis. Nothing contacts
+112/108.
+
+## Capability data
+
+`data/capability_seed.csv` is the hospital capability table exported from the seed in
+`src/db.js`: ETA, trauma surgeon, CT, ICU beds, ventilators, blood stock per group, the
+data age at seed time, who last confirmed it, and the source document. It is generated
+from the seed, not hand-typed, so it cannot drift from what the service actually uses.
+Freshness is stored as an age in hours because the seed stamps it relative to database
+creation; a production feed would carry an absolute confirmation timestamp.
+
+## Known limits
+
+- A hospital row with no ETA would produce a NaN score and scramble the ranking.
+  It is unreachable: `eta_minutes` is `NOT NULL` in the schema, the seed always
+  supplies it, and the capability endpoint never touches it. It is recorded here
+  rather than guarded, because defaulting a missing ETA would silently rank a
+  hospital the router knows nothing about. If ETA ever becomes editable or
+  importable, guard it at that boundary.
+- The demo clock and ETAs run at x30. Metrics are measured in real seconds from
+  event timestamps, so a slow, human-paced run reports larger numbers than a
+  scripted one.
+- Multiple patients requests a second ambulance and records it: the incident carries
+  `extraAmbulance` and `extraAmbulanceId`, and an `extra_ambulance` alert plus an audit
+  line record the request, or record honestly that no unit was free. That unit is not
+  separately routed: it has no destination and no ATMIST of its own. It is a request
+  for another unit to the same scene, not a parallel incident.
+
+## Contract
+
+Section 11 of the master specification. `GET /state?role=` returns a full role-shaped
+snapshot; every action returns one too. Bystander responses carry no blood group or
+stock, no ATMIST, no routing breakdown and no log — enforced server-side and covered
+by a test. `GET /qr/:token` serves the bystander page with no staff navigation.
+
+## Deploy (Render, free tier)
+
+The repository root must be this folder: `package.json`, `src/`, `public/`, `schema.sql`,
+`render.yaml` and `tests/` sit at the top level. `render.yaml` is the source of truth for
+the deploy settings:
+
+| Setting | Value |
+| --- | --- |
+| runtime / plan | node / free |
+| build command | `npm install --omit=dev` |
+| start command | `node src/server.js` |
+| health check path | `/health` |
+| `NODE_VERSION` | `22.24.0` |
+| `JWT_SECRET` | generated by Render |
+| `ALLOW_DEMO_ROLE_HEADER` | `true` (demo bridge for the no-login page; `false` in production) |
+| `ESCALATION_DEADLINE_MS` | `20000` (10 demo-minutes at the page's x30 clock) |
+| `DB_PATH` | `/tmp/golden-hour.db` |
+
+Steps: push this folder to `aswinudhayasivam-create/golden-hour-os-backend`, then in Render
+choose **New → Blueprint** and pick that repo (or a Web Service with the settings above).
+Free tier has no persistent disk, so the SQLite file is rebuilt from the seed on every
+restart, and the service sleeps after about 15 minutes idle: open the URL once before a
+demo, because the first load takes roughly 30 seconds to wake.

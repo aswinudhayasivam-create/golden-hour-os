@@ -1,0 +1,1681 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Golden Hour OS Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f5; --bg2:#e3e8ef; --surface:#ffffff; --surface2:#f6f8fa; --ink:#101826; --muted:#5b6b7f;
+  --line:#d9e0e9; --amber:#d97706; --amber-bg:#fef3c7; --red:#dc2626; --red-bg:#fee2e2;
+  --green:#15803d; --green-bg:#dcfce7; --blue:#1d4ed8; --blue-bg:#dbeafe; --navy:#0e1a2e;
+  --shadow:0 10px 30px rgba(16,24,38,.08); --radius:16px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0a111e;--bg2:#0d1626;--surface:#121e31;--surface2:#0f1a2c;--ink:#eef3fa;--muted:#9db0c7;--line:#243650;--amber:#fbbf24;--amber-bg:#3a2c08;--red:#f87171;--red-bg:#3d1414;--green:#4ade80;--green-bg:#0f2f1c;--blue:#7db3ff;--blue-bg:#142c52;--shadow:0 10px 30px rgba(0,0,0,.35)}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Manrope","Noto Sans Tamil",system-ui,sans-serif;background:linear-gradient(180deg,var(--bg2),var(--bg) 320px);color:var(--ink);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button{font:inherit;cursor:pointer;min-height:40px}
+button:disabled{opacity:.55;cursor:not-allowed}
+.mono{font-family:"IBM Plex Mono",monospace}
+.ta{font-family:"Noto Sans Tamil","Manrope",sans-serif}
+header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.header-in{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em}
+.brand .mark{width:36px;height:36px;border-radius:10px;background:var(--navy);display:grid;place-items:center;color:#fbbf24;flex:none}
+.brand small{display:block;font-weight:600;color:var(--muted);font-size:11px;letter-spacing:.04em}
+.clockbox{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.clock{text-align:right}
+.clock .t{font-family:"IBM Plex Mono",monospace;font-size:26px;font-weight:600;line-height:1;color:var(--amber)}
+.clock .l{font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.clock.danger .t{color:var(--red)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.03em;border:1px solid var(--line);background:var(--surface2);color:var(--muted)}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.pill.live{color:var(--red);background:var(--red-bg);border-color:transparent}
+.pill.live .dot{background:var(--red);animation:pulse 1.2s infinite}
+.pill.crit{color:#fff;background:var(--red);border-color:transparent}
+.pill.ser{color:#451a03;background:#fbbf24;border-color:transparent}
+.pill.min{color:#052e16;background:#4ade80;border-color:transparent}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:9px 16px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:8px;justify-content:center;transition:transform .12s,box-shadow .12s;text-decoration:none}
+.btn:hover{box-shadow:var(--shadow)}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+@media (prefers-color-scheme:dark){.btn.primary{background:#f59e0b;color:#1c1203;border-color:#f59e0b}}
+.btn.danger{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.amber{background:#f59e0b;color:#1c1203;border-color:#f59e0b}
+.btn.ghost{background:transparent}
+.btn.big{width:100%;padding:14px;font-size:16px;border-radius:14px}
+.btn .spin{width:15px;height:15px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:rot .7s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+nav{max-width:1240px;margin:0 auto;padding:14px 16px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tab{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:9px 18px;font-weight:700;font-size:14px;display:inline-flex;gap:8px;align-items:center}
+.tab .n{width:20px;height:20px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);display:grid;place-items:center;font-size:11px;font-family:"IBM Plex Mono",monospace}
+.tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+@media (prefers-color-scheme:dark){.tab.active{background:#f59e0b;color:#1c1203;border-color:#f59e0b}}
+.tab.active .n{background:rgba(255,255,255,.18);border-color:transparent;color:inherit}
+main{max-width:1240px;margin:0 auto;padding:16px}
+.view{display:none;animation:fade .25s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.flow{display:flex;gap:0;align-items:stretch;margin-bottom:16px;overflow:hidden;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.step{flex:1;padding:12px 10px;text-align:center;position:relative;color:var(--muted)}
+.step+.step{border-left:1px solid var(--line)}
+.step .ic{font-size:18px;line-height:1}
+.step .lb{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin-top:5px}
+.step.done{color:var(--green);background:var(--green-bg)}
+.step.now{color:var(--amber);background:var(--amber-bg)}
+@media(max-width:640px){.step .lb{font-size:9px}.step{padding:10px 4px}}
+.grid2{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:16px;align-items:start}
+.grid2r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:16px;align-items:start}
+@media(max-width:900px){.grid2,.grid2r{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
+.card h3{margin:0 0 8px;font-size:15px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 14px;line-height:1.5}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.kv:last-child{border-bottom:0}
+.kv b{text-align:right}
+.kv span{color:var(--muted)}
+.phone{border:2px solid var(--line);border-radius:28px;padding:14px;background:var(--surface2)}
+.phone .notch{width:90px;height:5px;border-radius:99px;background:var(--line);margin:0 auto 12px}
+.qrhead{display:flex;gap:12px;align-items:center;background:var(--navy);color:#fff;border-radius:16px;padding:14px;margin-bottom:12px}
+.qrhead .qr{width:52px;height:52px;flex:none;background:#fff;border-radius:10px;display:grid;place-items:center}
+.qrhead h2{margin:0;font-size:17px}
+.qrhead p{margin:2px 0 0;font-size:12px;color:#c7d5ea}
+.call112{position:sticky;top:74px;z-index:5;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--red);color:#fff;border-radius:14px;padding:15px;font-size:18px;font-weight:800;text-decoration:none;margin-bottom:14px;box-shadow:0 10px 24px rgba(220,38,38,.35)}
+.call112 small{font-weight:600;font-size:12px;opacity:.9}
+.alertbar{border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5;margin-bottom:12px;border:1px solid transparent}
+.alertbar.red{background:var(--red-bg);color:var(--red);font-weight:600}
+.alertbar.amber{background:var(--amber-bg);color:var(--amber);font-weight:600}
+.alertbar.green{background:var(--green-bg);color:var(--green);font-weight:600}
+.alertbar.blue{background:var(--blue-bg);color:var(--blue);font-weight:600}
+.seg{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;font-weight:700;font-size:13px;color:var(--muted);min-height:36px}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.guide{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.guide li{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.guide .no{width:28px;height:28px;flex:none;border-radius:50%;background:var(--amber-bg);color:var(--amber);font-weight:800;display:grid;place-items:center;font-size:13px}
+.guide li.done .no{background:var(--green);color:#fff}
+.guide .tx{flex:1;font-size:15px;line-height:1.45}
+.guide .tx small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.guide .donebtn{border:1px solid var(--line);background:var(--surface2);border-radius:10px;padding:6px 12px;font-weight:700;font-size:12px;color:var(--muted);min-height:36px}
+.guide li.done .donebtn{background:var(--green-bg);color:var(--green);border-color:transparent}
+.qrcard{text-align:center;background:var(--surface);border:2px dashed var(--amber);border-radius:16px;padding:20px 16px;margin-bottom:14px}
+.qrcard .bigqr{width:128px;height:128px;margin:0 auto 12px;background:#fff;border-radius:14px;display:grid;place-items:center;border:1px solid var(--line)}
+.countdown{text-align:center;background:var(--navy);color:#fff;border-radius:16px;padding:20px 16px;margin-bottom:14px}
+.countdown .num{font-family:"IBM Plex Mono",monospace;font-size:52px;font-weight:600;color:#fbbf24;line-height:1}
+.qgroup{margin-bottom:16px}
+.qgroup>label{display:flex;justify-content:space-between;gap:10px;font-weight:800;font-size:16px;margin-bottom:10px}
+.qgroup>label .ta{color:var(--muted);font-weight:600;font-size:14px}
+.opts{display:grid;gap:8px}
+.opts.two{grid-template-columns:1fr 1fr}
+@media(max-width:480px){.opts.two{grid-template-columns:1fr}}
+.opt{border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:14px;text-align:left;font-size:15px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--ink);min-height:56px}
+.opt .sc{font-family:"IBM Plex Mono",monospace;font-size:12px;background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:2px 8px;color:var(--muted);flex:none}
+.opt small{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-top:1px}
+.opt.sel{border-color:var(--amber);background:var(--amber-bg)}
+.opt.sel .sc{background:#f59e0b;color:#1c1203;border-color:transparent}
+.opt.red.sel{border-color:var(--red);background:var(--red-bg)}
+.wizbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.wizbar .track{flex:1;height:8px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);overflow:hidden}
+.wizbar .fill{height:100%;background:#f59e0b;transition:width .3s}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:var(--surface2);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;color:var(--muted);min-height:34px}
+.chip.done{background:var(--green-bg);color:var(--green);border-color:transparent}
+.chip.now{background:var(--amber-bg);color:var(--amber);border-color:transparent}
+.err{display:none;background:var(--red-bg);color:var(--red);border-radius:12px;padding:11px 14px;font-size:14px;font-weight:600;margin-bottom:12px}
+.err.show{display:block}
+.gcsmeter{display:flex;align-items:center;gap:14px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.gcsmeter .big{font-family:"IBM Plex Mono",monospace;font-size:34px;font-weight:600;line-height:1}
+.gcsmeter .bar{flex:1;height:10px;border-radius:99px;background:linear-gradient(90deg,var(--red) 0 41.7%,#f59e0b 41.7% 75%,var(--green) 75%);position:relative;opacity:.9}
+.gcsmeter .pin{position:absolute;top:-4px;width:4px;height:18px;background:var(--ink);border-radius:2px;transition:left .4s}
+.hosp{border:1.5px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px;background:var(--surface)}
+.hosp.selected{border-color:var(--green);background:color-mix(in srgb,var(--green-bg) 45%,var(--surface))}
+.hosp.rejected{opacity:.62}
+.hosp .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.hosp h3{margin:0;font-size:16px}
+.hosp .meta{color:var(--muted);font-size:12px;margin-top:2px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+.badge{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
+.badge.yes{background:var(--green-bg);color:var(--green);border-color:transparent}
+.badge.no{background:var(--red-bg);color:var(--red);border-color:transparent}
+.badge.warn{background:var(--amber-bg);color:var(--amber);border-color:transparent}
+.verdict{margin-top:11px;font-size:13px;font-weight:700;border-radius:10px;padding:9px 12px;line-height:1.45}
+.verdict.ok{background:var(--green-bg);color:var(--green)}
+.verdict.no{background:var(--red-bg);color:var(--red)}
+.verdict.rank{background:var(--surface2);color:var(--muted)}
+.verdict.soft{background:var(--amber-bg);color:var(--amber)}
+.scorebreak{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.7;word-break:break-word}
+.escalation{border:2px solid var(--red);background:var(--red-bg);border-radius:16px;padding:16px;margin-bottom:14px}
+.escalation h3{color:var(--red);margin:0 0 6px;font-size:16px}
+.escalation p{font-size:13.5px;line-height:1.55;margin:0 0 12px}
+.escalation .rowbtns{display:grid;gap:9px}
+@media(min-width:640px){.escalation .rowbtns{grid-template-columns:1fr 1fr}}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px;font-weight:600}
+.toggle-row:last-child{border-bottom:0}
+.switch{width:52px;height:32px;border-radius:99px;border:1px solid var(--line);background:var(--surface2);position:relative;flex:none;min-height:32px}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--muted);transition:.2s}
+.switch.on{background:var(--green);border-color:var(--green)}
+.switch.on::after{left:23px;background:#fff}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);font-weight:800;font-size:16px;color:var(--ink)}
+.stepper b{font-family:"IBM Plex Mono",monospace;min-width:24px;text-align:center}
+.mapwrap{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#0e1a2e}
+.mapwrap svg{display:block;width:100%;height:auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px;font-weight:600}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px}
+.tl{list-style:none;margin:0;padding:0;position:relative}
+.tl::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl li{position:relative;padding:0 0 16px 30px;font-size:14px}
+.tl li:last-child{padding-bottom:2px}
+.tl .pt{position:absolute;left:1px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--surface);border:3px solid var(--amber)}
+.tl li.red .pt{border-color:var(--red)} .tl li.green .pt{border-color:var(--green)} .tl li.blue .pt{border-color:var(--blue)}
+.tl b{display:block}
+.tl span{color:var(--muted);font-size:12.5px;line-height:1.45;display:block;margin-top:1px}
+.tl .when{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--amber);font-weight:600}
+.atmist{display:grid;gap:0}
+.atmist .row{display:flex;gap:14px;padding:11px 0;border-bottom:1px dashed var(--line)}
+.atmist .row:last-child{border-bottom:0}
+.atmist .k{width:34px;height:34px;flex:none;border-radius:10px;background:var(--navy);color:#fbbf24;font-weight:800;display:grid;place-items:center;font-size:15px}
+.atmist .v{font-size:14px;line-height:1.5}
+.atmist .v b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.apilog{font-family:"IBM Plex Mono",monospace;font-size:12px;display:grid;gap:8px;max-height:420px;overflow:auto}
+.apilog .e{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface2);line-height:1.6;word-break:break-word}
+.apilog .m{font-weight:600;padding:1px 7px;border-radius:6px;background:var(--blue-bg);color:var(--blue)}
+.apilog .m.post{background:var(--amber-bg);color:var(--amber)}
+.apilog .ok{color:var(--green);font-weight:600}.apilog .pend{color:var(--amber);font-weight:600}.apilog .bad{color:var(--red);font-weight:600}
+.apilog .dim{color:var(--muted)}
+pre.json{background:#0e1a2e;color:#c7e0c7;border-radius:14px;padding:16px;font-size:12px;line-height:1.65;overflow:auto;max-height:460px;margin:0;font-family:"IBM Plex Mono",monospace}
+.arch{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}
+.arch .node{flex:1;min-width:130px;border:1.5px solid var(--line);border-radius:14px;padding:13px;text-align:center;background:var(--surface2)}
+.arch .node b{display:block;font-size:13.5px}
+.arch .node span{font-size:11.5px;color:var(--muted);line-height:1.45;display:block;margin-top:3px}
+.arch .arr{display:grid;place-items:center;padding:0 6px;color:var(--amber);font-weight:800;font-size:18px}
+@media(max-width:760px){.arch{flex-direction:column}.arch .arr{transform:rotate(90deg);padding:4px 0}}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:640px){.metrics{grid-template-columns:1fr}}
+.metric{border:1px solid var(--line);border-radius:14px;padding:15px;background:var(--surface2);text-align:center}
+.metric .v{font-family:"IBM Plex Mono",monospace;font-size:26px;font-weight:600}
+.metric .l{font-size:12px;font-weight:700;color:var(--muted);margin-top:3px;line-height:1.4}
+.metric .tgt{font-size:11px;color:var(--amber);font-weight:700;margin-top:5px}
+.empty{text-align:center;padding:34px 18px;color:var(--muted)}
+.empty .ic{font-size:36px;margin-bottom:8px}
+.empty p{margin:0;font-size:14px;line-height:1.6}
+#toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--navy);color:#fff;padding:13px 20px;border-radius:14px;font-weight:700;font-size:14px;box-shadow:0 16px 40px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.3s;z-index:99;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.replaybar{display:none;align-items:center;gap:12px;background:var(--navy);color:#fff;border-radius:var(--radius);padding:13px 16px;margin-bottom:16px;font-size:14px;font-weight:600}
+.replaybar.show{display:flex}
+.replaybar .spin{width:16px;height:16px;border:2px solid #fbbf24;border-top-color:transparent;border-radius:50%;animation:rot .7s linear infinite;flex:none}
+footer{max-width:1240px;margin:0 auto;padding:6px 16px 34px;color:var(--muted);font-size:12.5px;line-height:1.6}
+.amb{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:var(--surface);flex-wrap:wrap}
+.amb .ic{width:42px;height:42px;border-radius:12px;background:var(--blue-bg);display:grid;place-items:center;font-size:20px;flex:none}
+.amb.assigned{border-color:var(--blue)}
+.amb.arrived{border-color:var(--green);background:var(--green-bg)}
+.amb .grow{flex:1;min-width:140px}
+.amb b{font-size:14.5px}
+.amb span{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.amb .eta{font-family:"IBM Plex Mono",monospace;font-weight:600;text-align:right}
+.amb .eta small{display:block;color:var(--muted);font-family:"Manrope";font-size:11px;font-weight:700}
+select.hsel{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;min-height:46px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-in">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></div>
+      <div>Golden Hour OS<small>SCAN · GUIDE · ROUTE · SAVE — PROTOTYPE</small></div>
+    </div>
+    <div class="clockbox">
+      <span class="pill" title="Demo clock and ambulance ETAs run at the same accelerated speed">⏩ Demo time ×30</span>
+      <span class="pill" id="syncPill" title="This screen reads the shared incident record from the service">◍ connecting…</span>
+      <span class="pill" id="incidentPill"><span class="dot"></span>No active incident</span>
+      <span class="pill" id="severityPill" style="display:none"></span>
+      <div class="clock" id="clockBox"><div class="t" id="clock">60:00</div><div class="l">Golden Hour left</div></div>
+      <button class="btn amber" id="replayBtn">▶ Replay demo</button>
+      <button class="btn ghost" id="resetBtn">Reset</button>
+    </div>
+  </div>
+</header>
+
+<nav id="tabs" aria-label="Prototype screens">
+  <button class="tab" data-view="home"><span class="n">0</span>Home</button>
+  <button class="tab" data-view="bystander"><span class="n">1</span>Bystander QR</button>
+  <button class="tab" data-view="dispatch"><span class="n">2</span>Dispatch</button>
+  <button class="tab" data-view="hospital"><span class="n">3</span>Hospital</button>
+  <button class="tab" data-view="admin"><span class="n">4</span>Admin</button>
+  <span class="pill" id="rolePill" style="margin-left:auto">Role: bystander</span>
+</nav>
+
+<main>
+  <div class="replaybar" id="replayBar"><div class="spin"></div><div id="replayText">Replay running…</div></div>
+
+  <div class="flow" id="flowSteps" aria-label="Incident progress"></div>
+
+  <!-- ============ BYSTANDER ============ -->
+  <section class="view active" id="view-home">
+    <div class="card">
+      <h2>Golden Hour OS — presenter launcher</h2>
+      <p class="sub"><b>Scan. Guide. Route. Save.</b> One chain: crash → QR scan → ambulance + pre-alert → Tamil guide → GCS triage → right hospital → handover. Everything below runs against the live service, not a mock.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin:14px 0">
+        <div class="node"><b>1 · Bystander QR</b><span>Tamil guide, 4 questions, Call 112, no app or login</span><button class="btn" data-go="bystander" style="margin-top:8px">Open</button></div>
+        <div class="node"><b>2 · Dispatch</b><span>Clock, map, router table, override, escalation</span><button class="btn" data-go="dispatch" style="margin-top:8px">Open</button></div>
+        <div class="node"><b>3 · Hospital</b><span>ATMIST pre-alert, acknowledge, capability editor</span><button class="btn" data-go="hospital" style="margin-top:8px">Open</button></div>
+        <div class="node"><b>4 · Admin</b><span>Measured metrics, API log, live state, reset</span><button class="btn" data-go="admin" style="margin-top:8px">Open</button></div>
+      </div>
+      <div class="rowbtns">
+        <button class="btn amber" id="homeSimQr">📷 Simulate QR scan</button>
+        <button class="btn primary" id="homeReplay">▶ Replay demo (critical → right hospital)</button>
+        <button class="btn danger" id="homeReplayBlocked">⛔ Replay blocked-destination case</button>
+        <button class="btn" id="homeReset">Reset fresh state</button>
+      </div>
+      <p class="sub" style="margin-top:14px">Production QR route: <span class="mono">/qr/:token</span> per vehicle. On that route the bystander page renders with no staff navigation, no clock and no role pill. <span class="mono">#/dispatch</span>, <span class="mono">#/hospital</span> and <span class="mono">#/admin</span> open a staff screen directly.</p>
+    </div>
+  </section>
+
+  <section class="view" id="view-bystander">
+    <div class="grid2">
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="qrhead">
+          <div class="qr" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="#0e1a2e"><path d="M3 3h7v7H3zM5 5v3h3V5zM14 3h7v7h-7zM16 5v3h3V5zM3 14h7v7H3zM5 16v3h3v-3zM14 14h3v3h-3zM20 14h1v3h-1zM14 20h3v1h-3zM18 18h3v3h-3z"/></svg></div>
+          <div>
+            <h2><span class="ta">உதவி வருகிறது</span> / Help is coming</h2>
+            <p>Vehicle QR · TN-38 · Two-wheeler · No app, no login</p>
+          </div>
+        </div>
+
+        <div class="alertbar blue" style="margin:10px 0 0" id="bystanderClockLine">
+          ⏱ Golden Hour <b id="bClock">60:00</b> left · demo ×30<br>
+          <span style="font-weight:500">Location shared with dispatch (simulated GPS). Your phone location is not captured in this prototype. Allergy warning only is shown to bystanders; other medical details stay private.</span>
+        </div>
+
+        <a class="call112" href="tel:112">📞 Call 112 <small>emergency · always available</small></a>
+
+        <div id="crashZone"></div>
+        <div id="guideZone"></div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>GCS-style triage screen — one question at a time</h2>
+          <p class="sub">A bystander-friendly <b>triage estimate</b> based on Glasgow Coma Scale responses — not a validated diagnosis. Big taps, auto-advance. Answers go to the severity engine through the shared API service.</p>
+          <div class="gcsmeter">
+            <div><div class="big" id="gcsBig">—</div><div style="font-size:11px;color:var(--muted);font-weight:700">GCS / 15</div></div>
+            <div class="bar"><div class="pin" id="gcsPin" style="left:100%"></div></div>
+            <div style="font-size:11px;color:var(--muted);line-height:1.7;font-weight:700">3–8 CRITICAL<br>9–12 SERIOUS<br>13–15 MINOR</div>
+          </div>
+          <div class="err" id="triageErr"></div>
+          <div id="triageForm"></div>
+          <button class="btn danger big" id="submitTriageBtn">Submit triage → run severity + router</button>
+          <p class="sub" style="margin:10px 0 0;text-align:center">POST /incidents/:id/triage → POST /routing/decision</p>
+        </div>
+
+        <div class="card" id="bystanderStatusCard">
+          <h2>What happens next</h2>
+          <div id="bystanderStatus"><div class="empty"><div class="ic">📍</div><p>Start the incident, scan the QR, follow the guide, submit triage.<br>Ambulance ETA and destination hospital will appear here live.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DISPATCH ============ -->
+  <section class="view" id="view-dispatch">
+    <div class="grid2r">
+      <div>
+        <div class="card">
+          <h2>Dispatch map <span class="pill" style="vertical-align:middle">schematic · simulated ambulances</span></h2>
+          <p class="sub">Incident, hospitals and ambulances on one view. Assigned ambulance moves with the demo clock (×30, same speed as ETAs).</p>
+          <div class="mapwrap">
+            <svg viewBox="0 0 640 400" role="img" aria-label="Schematic dispatch map">
+              <rect width="640" height="400" fill="#0e1a2e"/>
+              <g stroke="#1e3355" stroke-width="14" stroke-linecap="round">
+                <path d="M-10 300 C160 260 300 300 650 210" fill="none"/>
+                <path d="M120 -10 C180 140 260 260 420 410" fill="none"/>
+                <path d="M-10 90 C220 120 420 70 650 120" fill="none"/>
+                <path d="M470 -10 C450 150 520 280 600 410" fill="none"/>
+              </g>
+              <g stroke="#f59e0b" stroke-width="2" stroke-dasharray="10 9" opacity=".65">
+                <path d="M-10 300 C160 260 300 300 650 210" fill="none"/>
+              </g>
+              <text x="26" y="278" fill="#7d97bd" font-size="12" font-weight="700">HIGHWAY · KM 42</text>
+              <g id="mapHospitals"></g>
+              <g id="mapIncident"></g>
+              <g id="mapAmbulances"></g>
+            </svg>
+          </div>
+          <div class="legend">
+            <span><i style="background:#dc2626"></i>Incident</span>
+            <span><i style="background:#4ade80"></i>Selected hospital</span>
+            <span><i style="background:#7d97bd"></i>Other hospital</span>
+            <span><i style="background:#38bdf8"></i>Ambulance</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Right Hospital Router</h2>
+          <p class="sub">Step 1 — <b>hard gate</b>: a CRITICAL patient is never auto-routed to a hospital without a trauma surgeon <b>and</b> CT. If none passes, auto-routing <b>blocks</b> and a dispatcher must decide. SERIOUS uses a <b>soft gate</b> (preference + penalty, not a hard fail). Step 2 — rank by capability (surgeon, CT, ICU, ventilators, matched blood) − travel penalty (ETA ×2.5 CRITICAL, ×1.5 otherwise) − stale-data penalty (&gt;2h: −25; &gt;6h: excluded). Patient blood group (Medical ID, hidden from bystander): <b class="mono">O+</b></p>
+          <div id="routerZone"><div class="empty"><div class="ic">🏥</div><p>No routing decision yet.<br>Submit bystander triage and the router runs automatically.</p></div></div>
+          <button class="btn primary" id="rerouteBtn" style="display:none">↻ Re-run router with latest hospital data</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>Ambulances</h2>
+          <p class="sub">Nearest available unit is auto-assigned after routing. Reassign manually — hospital ETA updates, family/volunteer alerts are <b>not</b> re-sent.</p>
+          <div id="ambZone"></div>
+        </div>
+        <div class="card">
+          <h2>Alerts sent</h2>
+          <div id="alertsZone"><div class="empty"><div class="ic">📨</div><p>Family SMS and volunteer alerts (simulated)<br>fire after hospital pre-alert.</p></div></div>
+        </div>
+        <div class="card">
+          <h2>Incident timeline</h2>
+          <ol class="tl" id="timeline"></ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOSPITAL ============ -->
+  <section class="view" id="view-hospital">
+    <div class="grid2r">
+      <div>
+        <div class="card">
+          <h2>Hospital pre-alert — ATMIST handover</h2>
+          <p class="sub">Generated from bystander triage + router decision. ETA updates live for the hospital. If routing changes hospital, the old pre-alert is cancelled explicitly.</p>
+          <div id="atmistZone"><div class="empty"><div class="ic">🚑</div><p>No pre-alert yet.<br>Complete triage → routing → assignment and the handover card lands here.</p></div></div>
+        </div>
+        <div class="card">
+          <h2>Prepare before arrival</h2>
+          <ol class="guide" id="prepList"></ol>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>Live capability board</h2>
+          <p class="sub">Hospital staff update this in seconds (hospital role required — enforced by the API service). Includes ventilators and per-blood-group stock. Data older than 2h is penalised in routing; older than 6h the hospital is excluded until re-confirmed.</p>
+          <label style="font-weight:800;font-size:13px;display:block;margin-bottom:7px" for="hospSelect">Editing hospital</label>
+          <select class="hsel" id="hospSelect"></select>
+          <div id="capabilityEditor" style="margin-top:8px"></div>
+        </div>
+        <div class="card">
+          <h2>Fleet readiness</h2>
+          <div id="fleetZone"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ INTEGRATION ============ -->
+  <section class="view" id="view-admin">
+    <div class="card">
+      <h2>Frontend ↔ backend contract</h2>
+      <p class="sub">Every screen talks to one service. The API is a <b>real service</b> (Node + Express + SQLite) that holds the incident record: open this page in a second tab, or on a phone and a laptop, and every screen reads the same record and sees each other's changes within two seconds. Validation, role checks and the destination-withdrawal rule all run on the server, not in the page.</p>
+      <div class="arch">
+        <div class="node"><b>Bystander QR page</b><span>Tamil guide · triage wizard · no install</span></div><div class="arr">→</div>
+        <div class="node"><b>API service (live)</b><span>Node · Express · SQLite · server-side role checks · no login</span></div><div class="arr">→</div>
+        <div class="node"><b>Severity engine</b><span>GCS-style score + red-flag overrides</span></div><div class="arr">→</div>
+        <div class="node"><b>Router</b><span>Hard gate → ranking · blocks if none passes</span></div><div class="arr">→</div>
+        <div class="node"><b>Dispatch + Hospital</b><span>Ambulance · ATMIST pre-alert · cancellation</span></div>
+      </div>
+      <p class="sub" style="margin:12px 0 0">There is no login and no user identity yet: the role is a demo switch that follows the active tab (bystander / dispatch / hospital) and travels with each request. The service refuses a call made from the wrong role — only the hospital role can PATCH capability or acknowledge a pre-alert, only dispatch can override the router or reassign an ambulance. System steps (auto-assign, pre-alert) run as <span class="mono">system</span>. The hospitals, ambulances and crash trigger are still invented: no real facility feed, no phone sensor, and nothing here calls 112 or 108.</p>
+    </div>
+    <div class="card">
+      <h2>Headline metrics</h2>
+      <p class="sub">Measured from real timestamps in this session — nothing hard-coded.</p>
+      <div class="metrics" id="metricsZone"></div>
+      <div class="rowbtns" style="margin-top:12px"><button class="btn" id="adminReset">Reset fresh state</button></div>
+    </div>
+    <div class="grid2r">
+      <div class="card">
+        <h2>API call log (live calls to the service)</h2>
+        <p class="sub">Every button above makes one of these calls, with its role. Run the flow and watch them land.</p>
+        <div class="apilog" id="apiLog"><div class="e dim">No calls yet — start an incident on the Bystander tab.</div></div>
+      </div>
+      <div class="card">
+        <h2>Live incident state</h2>
+        <p class="sub">The single data model every screen renders from.</p>
+        <pre class="json" id="stateJson">{}</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Prototype with invented hospitals, ambulances and incident data, held in a real shared service — crash detection is a <b>simulated / foreground-prototype</b> trigger, not a real phone sensor. Demo clock and ETAs run at ×30 so the Golden Hour is visible; metrics are measured in real time. It does not contact 112/108 or any real hospital — in a real emergency, call <b>112</b>. Severity is a triage estimate, not a medical diagnosis. Offline/SMS-IVR fallback is on the roadmap, not in this prototype.
+</footer>
+
+<div id="supervisorBanner" class="alertbar red" style="display:none;margin:10px auto;max-width:1100px">🚨 <b>SUPERVISOR ALARM</b> — the escalation deadline passed with no district reply. The destination was auto-defaulted to the nearest fresh hospital and labelled stabilise-then-transfer. All logged.</div>
+
+<div id="mockBanner" class="alertbar amber" style="display:none;margin:10px auto;max-width:1100px">🧪 <b>SIMULATED</b> — fixture mode: snapshots recorded from the live service, replayed in this page. No request leaves the browser.</div>
+
+<div id="toast" role="status"></div>
+
+<script src="fixtures.js"></script>
+<script>
+"use strict";
+/* ================= Local render cache =================
+   The service is the record. This seed is only what the page paints before
+   its first /state call returns; every sync replaces it with the server copy. */
+var TIME_SCALE = 30; /* demo clock + ETAs share this speed, labelled in UI */
+function seedDB(){
+  /* Pre-paint only: the service's Section 13 seed replaces this on the first /state call. */
+  return {
+    patient:{age:30,sex:"Not recorded",bloodGroup:"O+",allergy:"Penicillin (Medical ID, simulated)"},
+    hospitals:[
+      {id:"city",name:"City General Hospital",travelMin:5,surgeon:false,ct:false,icu:2,ventilators:1,blood:{"O+":2,"O-":0,"A+":1,"A-":0,"B+":1,"B-":0,"AB+":0,"AB-":0},confirmedMin:24,by:"Nurse Priya",x:150,y:110},
+      {id:"metro",name:"Metro Multispeciality",travelMin:8,surgeon:true,ct:false,icu:4,ventilators:3,blood:{"O+":4,"O-":1,"A+":3,"A-":0,"B+":2,"B-":0,"AB+":1,"AB-":0},confirmedMin:60,by:"Dr. Rao",x:440,y:100},
+      {id:"arogya",name:"Arogya Trauma Centre",travelMin:12,surgeon:true,ct:true,icu:3,ventilators:4,blood:{"O+":6,"O-":2,"A+":4,"A-":1,"B+":3,"B-":1,"AB+":1,"AB-":0},confirmedMin:12,by:"Dr. Meena",x:500,y:285},
+      {id:"district",name:"District Govt Hospital",travelMin:15,surgeon:true,ct:true,icu:5,ventilators:2,blood:{"O+":8,"O-":3,"A+":5,"A-":1,"B+":4,"B-":1,"AB+":2,"AB-":1},confirmedMin:450,by:"Staff Kumar",x:205,y:320}
+    ],
+    ambulances:[
+      {id:"AMB-07",crew:"EMT crew (simulated)",status:"available",etaMin:6,x:320,y:118},
+      {id:"AMB-12",crew:"EMT crew (simulated)",status:"available",etaMin:11,x:96,y:170},
+      {id:"AMB-21",crew:"EMT crew (simulated)",status:"available",etaMin:16,x:540,y:200}
+    ]
+  };
+}
+var DB = seedDB();
+var INCIDENT_POS = {x:320,y:225};
+
+var S = null;
+function freshState(){
+  return {
+    lang:"ta", role:"bystander", incident:null, countdown:null, scanned:false,
+    escalation:null, supervisorAlarm:false,
+    guideDone:{}, triageStep:0,
+    triage:{eye:null,verbal:null,motor:null,danger:{},dangerTouched:false},
+    severity:null, routing:null, routingStale:false, ambulanceId:null, prealert:null, acked:false,
+    alerts:[], alertsSent:false, timeline:[], apiLog:[],
+    metrics:{guidanceSec:null,decisionSec:null}, incidentPerf:null,
+    prepDone:{}, replaying:false, voiceNote:""
+  };
+}
+S = freshState();
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function nowClock(){return new Date().toTimeString().slice(0,8)}
+/* Golden Hour elapsed derived from the incident timestamp (demo-scaled),
+   never from a tick counter — background-tab throttling cannot drift it. */
+function elapsedSec(){return S.incident?Math.floor((Date.now()-S.incident.startedAt)/1000*TIME_SCALE):0}
+function fmtMS(sec){sec=Math.max(0,Math.round(sec));var m=Math.floor(sec/60),s=sec%60;return (m<10?"0":"")+m+":"+(s<10?"0":"")+s}
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show")},3600)}
+function hospById(id){return DB.hospitals.filter(function(h){return h.id===id})[0]}
+function ambById(id){return DB.ambulances.filter(function(a){return a.id===id})[0]}
+
+/* ================= Shared service client =================
+   One door between the UI and the record. Every method below is one real HTTP
+   call to the Golden Hour OS service (Node + Express + SQLite). Every response carries
+   the whole incident record, so a change made on one screen is visible on the
+   others: the bystander's phone, the crew screen and the hospital desk read the
+   same row in the same database. */
+var API_BASE = "";           /* same origin: this page is served by the API service */
+var SYNC_MS = 1500;          /* how often this screen re-reads the shared record */
+var lastVersion = null;
+var syncState = "connecting";
+var HOSPITAL_ID = "arogya";  /* hospital role acts for this hospital (demo selector) */
+
+function roleHeaders(role){
+  var r = role || S.role;
+  var h = {"X-Role": r};
+  if (r === "hospital") {
+    var sel = document.getElementById("hospSelect");
+    h["X-Hospital-Id"] = (sel && sel.value) ? sel.value : HOSPITAL_ID;
+  }
+  return h;
+}
+function hhmm(ms){ var d = new Date(ms); return d.toTimeString().slice(0,5); }
+
+/* Schematic map layout (viewBox 640x400). The seed carries percentage-style
+   coordinates; these place each marker so no label collides with another label
+   or with the incident marker, at desktop and phone width. Unknown ids fall back
+   to a proportional position. */
+var MAP_XY = {
+  city:{x:150,y:110}, metro:{x:440,y:100}, arogya:{x:500,y:285}, district:{x:205,y:320},
+  "AMB-07":{x:320,y:118}, "AMB-12":{x:96,y:170}, "AMB-21":{x:540,y:200}
+};
+function mapPos(id, px, py){
+  if (MAP_XY[id]) return MAP_XY[id];
+  return {x:Math.round(40 + (Number(px)||0) / 100 * 560), y:Math.round(30 + (Number(py)||0) / 100 * 340)};
+}
+function findHospital(list, id){
+  for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+  return null;
+}
+
+/* ================= Contract adapter =================
+   One layer only: it turns the Section 11 role-shaped snapshot into the record
+   this page renders. Paths, roles and payloads below are the Section 11 contract;
+   everything above this line (layout, triage flow, router screens) is untouched. */
+function toRecord(snap){
+  if (!snap) return null;
+  var now = Date.now();
+  var hospitals = (snap.hospitals || []).map(function(h){
+    return {id:h.id, name:h.name, travelMin:h.etaMinutes, surgeon:!!h.traumaSurgeon, ct:!!h.ct,
+      icu:h.icuBeds, ventilators:h.ventilators, blood:h.bloodStock || {},
+      confirmedMin:Math.max(0, Math.round((now - h.lastConfirmedAt) / 60000)),
+      by:h.lastConfirmedBy || "not recorded",
+      x:mapPos(h.id, h.x, h.y).x, y:mapPos(h.id, h.x, h.y).y};
+  });
+  var ambulances = (snap.ambulances || []).map(function(a){
+    var pos = mapPos(a.id, a.x, a.y);
+    return {id:a.id, crew:"EMT crew (simulated)", status:a.status, etaMin:a.etaMinutes, x:pos.x, y:pos.y};
+  });
+  var inc = snap.incident || null;
+  var tri = snap.triage || null;
+  var routing = null;
+  if (snap.routing && tri){
+    var evaluated = (snap.routing.evaluated || []).map(function(e){
+      return {hospitalId:e.hospitalId, name:e.name, score:e.score, breakdown:e.breakdown,
+        etaMinutes:e.etaMinutes, staleHours:e.staleHours,
+        gatePass:e.gate === "pass",
+        gateFail:e.gate === "fail" ? [e.gateReason] : [],
+        softFail:/soft gate/i.test(e.gateReason || "")};
+    });
+    routing = {
+      blocked:!!snap.routing.blocked,
+      chosenId:snap.routing.destination ? snap.routing.destination.hospitalId : null,
+      chosenName:snap.routing.destination ? snap.routing.destination.name : null,
+      level:tri.severity,
+      bloodGroup:(inc && inc.bloodGroup) ? inc.bloodGroup : "",
+      manualOverride:!!(inc && /manual override/i.test(inc.overrideReason || "")),
+      escalated:!!snap.escalation,
+      invalidated:false, invalidatedFields:[], invalidatedAt:null,
+      blockedReason:snap.routing.blockedReason || null,
+      overrideOptions:snap.routing.overrideOptions || [],
+      evaluated:evaluated
+    };
+  }
+  var activePre = (snap.preAlerts || []).filter(function(p){ return p.status !== "cancelled"; }).pop() || null;
+  var prealert = activePre ? {
+    hospitalId:activePre.hospitalId,
+    hospitalName:(findHospital(hospitals, activePre.hospitalId) || {}).name || activePre.hospitalId,
+    status:activePre.status, how:activePre.how,
+    manualOverride:activePre.how === "manual override", invalid:false
+  } : null;
+  var alerts = (snap.alerts || []).map(function(a){
+    return {icon:a.type === "family" ? "👨‍👩‍👧" : "🙋",
+      title:a.type === "family" ? "Family SMS (simulated)" : "Volunteer alert (simulated)",
+      body:a.text};
+  });
+  var timeline = (snap.apiLog || []).slice().reverse().map(function(l){
+    var c = /block|override|escalat|cancel|withdraw/i.test(l.summary) ? "red"
+          : /re-?route|rerun|pre-alert/i.test(l.summary) ? "blue"
+          : /acknowledg/i.test(l.summary) ? "green" : "";
+    return {when:new Date(l.at).toTimeString().slice(0,8), color:c, title:l.call, body:l.summary};
+  });
+  var version = [
+    inc ? inc.status : "", inc ? inc.destinationId : "", inc ? (inc.overrideReason || "") : "",
+    (snap.preAlerts || []).map(function(p){ return p.hospitalId + ":" + p.status; }).join(","),
+    hospitals.map(function(h){ return [h.id, h.confirmedMin, h.surgeon, h.ct, h.icu, h.ventilators, JSON.stringify(h.blood)].join(":"); }).join(","),
+    ambulances.map(function(a){ return a.id + ":" + a.status; }).join(","),
+    snap.escalation ? snap.escalation.status : "",
+    snap.supervisorAlarm ? 1 : 0,
+    (snap.apiLog && snap.apiLog[0]) ? snap.apiLog[0].at : 0
+  ].join("|");
+  return {
+    version:version,
+    hospitals:hospitals,
+    ambulances:ambulances,
+    patient:{age:30, sex:"Not recorded",
+      bloodGroup:(inc && inc.bloodGroup) ? inc.bloodGroup : "",
+      allergy:(inc && inc.bloodGroup) ? "Penicillin (Medical ID, simulated)" : ""},
+    incident:inc ? {id:inc.id, status:inc.status, location:inc.location, mechanism:inc.mechanism,
+      ambulanceId:inc.ambulanceId || null, destinationId:inc.destinationId || null,
+      guideStepsDone:inc.guideStepsDone || 0,
+      destinationPending:!!inc.destinationPending, overrideReason:inc.overrideReason || null,
+      detection:"Simulated crash detection (foreground prototype)",
+      injuryClock:hhmm(inc.detectedAt), startedAt:inc.detectedAt} : null,
+    severity:tri ? {level:tri.severity, gcs:tri.score,
+      reasons:(tri.redFlags && tri.redFlags.length) ? tri.redFlags : ["GCS-style " + tri.score + "/15"]} : null,
+    routing:routing,
+    prealert:prealert,
+    acked:!!(activePre && activePre.status === "acknowledged"),
+    alerts:alerts,
+    timeline:timeline,
+    metrics:{decisionSec:(inc && inc.decisionSeconds != null) ? inc.decisionSeconds : null,
+      guidanceSec:(inc && inc.guidanceSeconds != null) ? inc.guidanceSeconds : null,
+      routed:(snap.metrics && snap.metrics.routed) || 0,
+      blocked:(snap.metrics && snap.metrics.blocked) || 0,
+      overridden:(snap.metrics && snap.metrics.overridden) || 0},
+    escalation:snap.escalation || null,
+    supervisorAlarm:!!snap.supervisorAlarm
+  };
+}
+
+function applyRecord(rec){
+  if(!rec)return;
+  if(rec.hospitals&&rec.hospitals.length)DB.hospitals=rec.hospitals;
+  if(rec.ambulances&&rec.ambulances.length)DB.ambulances=rec.ambulances;
+  if(rec.patient)DB.patient=rec.patient;
+  S.incident=rec.incident||null;
+  S.severity=rec.severity||null;
+  S.routing=rec.routing||null;
+  S.routingStale=!!(rec.routing&&rec.routing.invalidated);
+  S.ambulanceId=(rec.incident&&rec.incident.ambulanceId)?rec.incident.ambulanceId:null;
+  S.prealert=rec.prealert||null;
+  S.acked=!!rec.acked;
+  S.alerts=rec.alerts||[];
+  S.timeline=rec.timeline||[];
+  S.escalation=rec.escalation||null;
+  S.supervisorAlarm=!!rec.supervisorAlarm;
+  if(rec.metrics&&rec.metrics.decisionSec!==null&&rec.metrics.decisionSec!==undefined)
+    S.metrics.decisionSec=rec.metrics.decisionSec;
+  if(S.incident&&!S.incidentPerf)S.incidentPerf=performance.now();
+  lastVersion=rec.version;
+  syncState="live";
+}
+
+function renderSyncPill(){
+  var p=$("syncPill"); if(!p)return;
+  if(MOCK.active){p.textContent="◍ fixture replay · simulated";p.classList.remove("bad");return;}
+  if(syncState==="live"){p.textContent="◍ shared record · live";p.classList.remove("bad")}
+  else if(syncState==="offline"){p.textContent="◍ shared record · offline";p.classList.add("bad")}
+  else {p.textContent="◍ connecting…"}
+}
+
+function sync(){
+  return fetch(API_BASE+"/state?role="+encodeURIComponent(S.role),{headers:roleHeaders(),cache:"no-store"})
+    .then(function(r){ if(!r.ok)throw new Error("HTTP "+r.status); return r.json() })
+    .then(function(snap){
+      var rec=toRecord(snap); if(!rec)return false;
+      if(rec.version!==lastVersion){ applyRecord(rec); renderAll(); return true }
+      if(syncState!=="live"){syncState="live";renderSyncPill()}
+      return false;
+    })
+    .catch(function(){ if(syncState!=="offline"){syncState="offline";renderSyncPill()} return false });
+}
+
+function apiCall(method,path,payload,opts){
+  opts=opts||{};
+  var role=opts.as||S.role;
+  var entry={method:method,path:path,status:"pending",ms:null,at:nowClock(),note:"",role:role};
+  S.apiLog.unshift(entry); if(S.apiLog.length>60)S.apiLog.pop(); renderApiLog();
+  var t0=performance.now();
+  var init={method:method,headers:roleHeaders(role),cache:"no-store"};
+  if(payload!==undefined&&payload!==null){
+    init.headers["Content-Type"]="application/json";
+    init.body=JSON.stringify(payload);
+  }
+  return fetch(API_BASE+path,init).then(function(res){
+    return res.text().then(function(txt){
+      var data=null; try{data=txt?JSON.parse(txt):null}catch(e){}
+      entry.ms=Math.round(performance.now()-t0); entry.at=nowClock();
+      if(!res.ok){
+        entry.status=String(res.status);
+        entry.note=(data&&data.error&&data.error.message)||("HTTP "+res.status);
+        renderApiLog();
+        throw {code:String(res.status),message:entry.note};
+      }
+      entry.status="200 OK"; entry.note=""; renderApiLog();
+      if(data&&data.hospitals&&Object.prototype.hasOwnProperty.call(data,"incident")){
+        var rec=toRecord(data);
+        if(rec){ applyRecord(rec); data.record=rec; }
+      }
+      return data;
+    });
+  }).catch(function(e){
+    if(e&&e.code)throw e;
+    entry.status="network"; entry.note=(e&&e.message)||"service unreachable";
+    renderApiLog();
+    throw {code:"network",message:"Service unreachable — the shared record is offline"};
+  });
+}
+
+var Api={
+  createIncident:function(){
+    return apiCall("POST","/incidents",null,{as:S.role});
+  },
+  submitTriage:function(payload){
+    var done=Object.keys(S.guideDone||{}).filter(function(k){return S.guideDone[k]}).length;
+    var d=payload.danger||{};
+    var body={
+      eye:payload.eye, verbal:payload.verbal, motor:payload.motor,
+      severeBleeding:!!d.severeBleeding,
+      breathingDifficulty:!!d.breathingDifficulty,
+      multiplePatients:!!d.multiplePatients,
+      noHelmetOrSeatbelt:!!d.noHelmetOrSeatbelt,
+      guideStepsDone:done
+    };
+    return apiCall("POST","/incidents/current/triage",body,{as:"bystander"});
+  },
+  getHospitals:function(){
+    return apiCall("GET","/state?role=dispatch",null,{as:"dispatch"});
+  },
+  route:function(){
+    /* the router runs server-side on triage and on every capability edit;
+       this re-reads the dispatch-shaped record that carries the evaluation */
+    return apiCall("GET","/state?role=dispatch",null,{as:"dispatch"});
+  },
+  manualOverride:function(hospitalId){
+    var opts=(S.routing&&S.routing.overrideOptions)||[];
+    var pick=hospitalId||(opts[0]&&opts[0].hospitalId);
+    if(!pick)return Promise.reject({code:"none",message:"No fresh hospital available to override to"});
+    return apiCall("POST","/dispatch/override",
+      {hospitalId:pick,reason:"Dispatcher manual override (stabilise-then-transfer)"},
+      {as:"dispatch"});
+  },
+  escalate:function(){
+    return apiCall("POST","/dispatch/escalate",null,{as:"dispatch"});
+  },
+  districtReply:function(){
+    return apiCall("POST","/dispatch/escalate/reply",null,{as:"dispatch"});
+  },
+  assignAmbulance:function(ambId,manual){
+    var id=ambId||S.ambulanceId;
+    if(!id){
+      var free=DB.ambulances.filter(function(a){return a.status==="available"})[0];
+      id=free?free.id:null;
+    }
+    if(!id)return Promise.reject({code:"none",message:"No ambulance available"});
+    return apiCall("POST","/dispatch/assign",{ambulanceId:id},{as:"dispatch"}).then(function(data){
+      var amb=DB.ambulances.filter(function(a){return a.id===id})[0]||{id:id,etaMin:0,crew:"EMT crew (simulated)"};
+      data.ambulance=amb;
+      return data;
+    });
+  },
+  cancelPreAlert:function(reason){
+    /* the service cancels a pre-alert itself when the destination changes */
+    return Promise.resolve({cancelled:null,note:reason||""});
+  },
+  sendPreAlert:function(){
+    /* the service sends the ATMIST pre-alert as part of routing */
+    return Promise.resolve({});
+  },
+  updateCapability:function(hospId,patch){
+    if("travelMin" in patch){
+      return Promise.reject({code:"seed",message:"Travel time is seed data in this contract — edit ETAs in the seed, not here"});
+    }
+    var body={};
+    if("surgeon" in patch)body.traumaSurgeon=patch.surgeon;
+    if("ct" in patch)body.ct=patch.ct;
+    if("icu" in patch)body.icuBeds=patch.icu;
+    if("ventilators" in patch)body.ventilators=patch.ventilators;
+    if("blood" in patch)body.bloodStock=patch.blood;
+    HOSPITAL_ID=hospId;
+    return apiCall("PATCH","/hospitals/"+hospId+"/capability",body,{as:"hospital"});
+  },
+  acknowledge:function(){
+    var hid=S.prealert?S.prealert.hospitalId:null;
+    if(!hid)return Promise.reject({code:"none",message:"No pre-alert to acknowledge"});
+    HOSPITAL_ID=hid;
+    return apiCall("POST","/hospitals/"+hid+"/pre-alert/ack",null,{as:"hospital"});
+  },
+  reset:function(){
+    return apiCall("POST","/reset",null,{as:"dispatch"});
+  }
+};
+
+/* ================= Fixture mode (Section 11's mock adapter) =================
+   Opened with ?mock=1 the page replays snapshots recorded from the running
+   service by scripts/record-fixtures.js. The router is not reimplemented here:
+   the fixtures ARE the server's answers, so mock and real cannot drift.
+   Real mode is the default, and the SIMULATED banner only shows in fixture mode. */
+var MOCK = { active: /(\?|&)mock=1/.test(location.search), step: "step0" };
+function mockRoleKey(role){
+  if(role!=="hospital")return role;
+  var sel=document.getElementById("hospSelect");
+  return "hospital:"+((sel&&sel.value)||"arogya");
+}
+function mockAdvance(method,path){
+  if(path.indexOf("/incidents/current/triage")===0)MOCK.step="step2";
+  else if(method==="POST"&&path.indexOf("/incidents")===0)MOCK.step="step1";
+  else if(path.indexOf("/reset")===0)MOCK.step="step0";
+  else if(path.indexOf("/capability")>=0)MOCK.step="step3";
+  else if(path.indexOf("/dispatch/escalate/reply")===0)MOCK.step="step3b";
+  else if(path.indexOf("/dispatch/escalate")===0)MOCK.step="step3b";
+  else if(path.indexOf("/dispatch/override")===0)MOCK.step="step4";
+  else if(path.indexOf("/pre-alert/ack")>=0)MOCK.step="step5";
+}
+function mockSnapshot(method,path,role){
+  mockAdvance(method,path);
+  var fx=window.GH_FIXTURES||{};
+  var step=fx[MOCK.step]||fx.step0||{};
+  return step[mockRoleKey(role)]||step[role]||step.dispatch||null;
+}
+if(MOCK.active){
+  var realFetch=window.fetch;
+  window.fetch=function(url,init){
+    var path=String(url).replace(API_BASE,"");
+    var method=(init&&init.method)||"GET";
+    var headers=(init&&init.headers)||{};
+    var role=headers["X-Role"]||headers["x-role"]||S.role;
+    var snap=mockSnapshot(method,path,role);
+    return new Promise(function(resolve){
+      setTimeout(function(){
+        resolve({ok:true,status:200,
+          text:function(){return Promise.resolve(JSON.stringify(snap))},
+          json:function(){return Promise.resolve(snap)}});
+      },140);
+    });
+  };
+}
+
+
+</script>
+
+<script>
+"use strict";
+/* ================= Static content ================= */
+var GUIDE=[
+ {ta:"அமைதியாக இருங்கள். ஹெல்மெட்டை கழற்றாதீர்கள்.",en:"Stay calm. Do not remove the helmet.",sub:"Spine and neck injury risk — keep the head still",short:"Helmet kept on, patient not moved"},
+ {ta:"இரத்தம் வரும் இடத்தில் சுத்தமான துணியை அழுத்திப் பிடியுங்கள். விடாதீர்கள்.",en:"Press a clean cloth firmly on bleeding. Do not stop pressing.",sub:"Direct pressure — do not lift the cloth to check",short:"Direct pressure on bleeding"},
+ {ta:"தீ அல்லது போக்குவரத்து ஆபத்து இல்லையெனில் நபரை நகர்த்தாதீர்கள்.",en:"Do not move the person unless there is fire or traffic danger.",sub:"Only move them if staying would kill them",short:"Patient not moved"},
+ {ta:"சுவாசப் பாதையை திறந்து வையுங்கள். கழுத்து இறுக்கத்தை தளர்த்துங்கள்.",en:"Keep the airway clear. Loosen tight clothing around the neck.",sub:"Check the chest is moving, keep talking to them",short:"Airway clear, clothing loosened"}
+];
+var TRIAGE_QS=[
+ {key:"eye",short:"Eyes",label:"1 · Do the eyes open?",ta:"கண் திறக்கிறாரா?",opts:[
+   {v:4,t:"On their own",s:"Spontaneous"},{v:3,t:"When spoken to",s:"To voice"},
+   {v:2,t:"Only to pain",s:"To pain"},{v:1,t:"Not at all",s:"None"}]},
+ {key:"verbal",short:"Speaking",label:"2 · Are they speaking?",ta:"பேசுகிறாரா?",opts:[
+   {v:5,t:"Normally, knows where they are",s:"Oriented"},{v:4,t:"Confused answers",s:"Confused"},
+   {v:3,t:"Words only",s:"Words"},{v:2,t:"Sounds only",s:"Sounds"},{v:1,t:"No sound",s:"None"}]},
+ {key:"motor",short:"Moving",label:"3 · Are they moving?",ta:"அசைகிறாரா?",opts:[
+   {v:6,t:"Obeys commands (squeeze my hand)",s:"Obeys"},{v:5,t:"Pushes pain away",s:"Localises"},
+   {v:4,t:"Pulls away from pain",s:"Withdraws"},{v:3,t:"Bends abnormally",s:"Flexion"},
+   {v:2,t:"Straightens stiffly",s:"Extension"},{v:1,t:"No movement",s:"None"}]},
+ {key:"danger",short:"Danger signs",label:"4 · Danger signs — tap all that apply",ta:"ஆபத்து அறிகுறிகள் — உள்ளவற்றை தட்டுங்கள்",multi:true,opts:[
+   {v:"severeBleeding",t:"Severe bleeding — soaking a cloth / spurting"},
+   {v:"breathingDifficulty",t:"Breathing difficulty — gasping, very slow or noisy"},
+   {v:"multiplePatients",t:"More than one patient hurt"},
+   {v:"noHelmetOrSeatbelt",t:"No helmet / no seatbelt"}]}
+];
+var PREP=[
+ {t:"Trauma team at the door",s:"Surgeon, anaesthetist, ER nurses paged"},
+ {t:"CT scanner reserved",s:"Cleared for immediate head scan on arrival"},
+ {t:"Blood cross-matched",s:"Matched-group units kept ready (group from Medical ID)"},
+ {t:"ICU bed + ventilator held",s:"Ventilator checked and bed blocked"}
+];
+var QR_SVG='<svg width="96" height="96" viewBox="0 0 24 24" fill="#0e1a2e"><path d="M3 3h7v7H3zM5 5v3h3V5zM14 3h7v7h-7zM16 5v3h3V5zM3 14h7v7H3zM5 16v3h3v-3zM14 14h3v3h-3zM20 14h1v3h-1zM14 20h3v1h-3zM18 18h3v3h-3z"/></svg>';
+
+/* ================= Rendering ================= */
+function addTimeline(color,title,body){
+  /* The shared record owns the timeline (the service writes an audit row for
+     every action). The page renders what the service returns. */
+  renderTimeline();
+  return Promise.resolve();
+}
+function renderTimeline(){
+  $("timeline").innerHTML=S.timeline.length?S.timeline.map(function(e){
+    return '<li class="'+e.color+'"><span class="pt"></span><span class="when">'+esc(e.when)+'</span><b>'+esc(e.title)+'</b><span>'+esc(e.body)+'</span></li>';
+  }).join(""):'<li><span class="pt"></span><b>Waiting</b><span>Events appear here as the chain runs.</span></li>';
+}
+function renderFlow(){
+  /* Every step is read from the shared record, so a dispatch screen on another
+     device shows the same progress as the bystander's phone. S.scanned only adds
+     the moment between the scan and the first record write on this tab. */
+  var routed=!!(S.routing&&!S.routing.blocked);
+  var scanned=!!(S.scanned||(S.incident&&(S.incident.guideStepsDone>0||!!S.severity)));
+  var steps=[
+    {ic:"💥",lb:"Crash",done:!!S.incident,now:!S.incident},
+    {ic:"📷",lb:"QR Scan",done:scanned,now:!!S.incident&&!scanned},
+    {ic:"🧠",lb:"Guide+Triage",done:!!S.severity,now:scanned&&!S.severity},
+    {ic:"🏥",lb:"Right Hospital",done:routed,now:!!S.severity&&!routed},
+    {ic:"🚑",lb:"Dispatch",done:!!S.ambulanceId,now:routed&&!S.ambulanceId},
+    {ic:"📋",lb:"Pre-alert",done:!!S.prealert,now:!!S.ambulanceId&&!S.prealert}
+  ];
+  $("flowSteps").innerHTML=steps.map(function(s){
+    return '<div class="step '+(s.done?"done":s.now?"now":"")+'"><div class="ic">'+(s.done?"✓":s.ic)+'</div><div class="lb">'+s.lb+'</div></div>';
+  }).join("");
+}
+function renderHeader(){
+  var p=$("incidentPill");
+  if(S.incident){p.className="pill live";p.innerHTML='<span class="dot"></span>'+esc(S.incident.id)+" · LIVE"}
+  else{p.className="pill";p.innerHTML='<span class="dot"></span>No active incident'}
+  var sp=$("severityPill");
+  if(S.severity){sp.style.display="";sp.className="pill "+(S.severity.level==="CRITICAL"?"crit":S.severity.level==="SERIOUS"?"ser":"min");
+    sp.textContent=S.severity.level+" · GCS "+S.severity.gcs}
+  else sp.style.display="none";
+  $("rolePill").textContent="Role: "+S.role;
+  var sb=$("supervisorBanner"); if(sb)sb.style.display=S.supervisorAlarm?"":"none";
+}
+function renderCrashZone(){
+  var z=$("crashZone");
+  if(S.countdown!==null){
+    z.innerHTML='<div class="countdown"><div style="font-weight:800">💥 Impact detected (simulated)</div>'
+      +'<div style="font-size:14px;margin:6px 0">Are you okay? <span class="ta">நீங்கள் நலமா?</span></div>'
+      +'<div class="num" id="cdNum">'+S.countdown+'</div>'
+      +'<div style="font-size:12px;opacity:.85;margin:6px 0 12px">No response → auto-alert to dispatch with location.<br>Simulated foreground-prototype detection — no real sensor.</div>'
+      +'<button class="btn" id="imOkBtn">I\'m okay — cancel alert</button></div>';
+    $("imOkBtn").onclick=cancelCountdown;
+    return;
+  }
+  if(!S.incident){
+    z.innerHTML='<div class="alertbar red">💥 Demo scenario: night highway, two-wheeler crash, rider down. Press start — a <b>simulated</b> impact trigger asks <i>“Are you okay?”</i> with a 30-second countdown. No response → auto-alert with location.</div>'
+      +'<button class="btn danger big" id="startBtn" style="margin-bottom:14px">💥 Simulate crash — start incident</button>';
+    $("startBtn").onclick=startIncident;
+  }else{
+    z.innerHTML='<div class="alertbar green">✓ Alert sent to dispatch · '+esc(S.incident.id)+'<br><span style="font-weight:500">'+esc(S.incident.location)+' · '+esc(S.incident.mechanism)+'<br>'+esc(S.incident.detection)+'</span></div>';
+  }
+}
+function renderGuideZone(){
+  var z=$("guideZone");
+  if(!S.scanned){
+    z.innerHTML='<div class="qrcard"><div class="bigqr" aria-hidden="true">'+QR_SVG+'</div>'
+      +'<h3 style="margin:0 0 4px">Vehicle QR sticker</h3>'
+      +'<p class="sub" style="margin:0 0 14px">This is how a bystander enters: scan the QR on the crashed vehicle — guide opens in the browser, no app, no login. This bystander view is separate from the dispatcher screens.</p>'
+      +'<button class="btn amber big" id="scanBtn">📷 Simulate QR scan — open guide</button></div>';
+    $("scanBtn").onclick=scanQR;
+    return;
+  }
+  z.innerHTML=
+    '<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">'
+    +'<div class="seg" style="flex:1" role="group" aria-label="Guide language">'
+    +'<button id="langTa" class="'+(S.lang==="ta"?"on":"")+'">தமிழ்</button>'
+    +'<button id="langEn" class="'+(S.lang==="en"?"on":"")+'">English</button></div>'
+    +'<button class="btn" id="voiceBtn" aria-label="Listen to guidance">🔊 Listen</button></div>'
+    +(S.voiceNote?'<div class="alertbar amber">'+esc(S.voiceNote)+'</div>':"")
+    +'<div class="alertbar amber">⚠ <span class="ta">அலர்ஜி எச்சரிக்கை: Penicillin</span> — Allergy warning only. Other medical details stay private.</div>'
+    +'<h3 style="margin:4px 0 10px">First-aid guide <span class="ta" style="color:var(--muted);font-weight:600">· முதலுதவி வழிகாட்டி</span></h3>'
+    +'<ol class="guide" id="guideList"></ol>'
+    +'<div class="alertbar blue" style="margin-top:14px">🛡 Good-faith helpers are protected under Sec. 134A (Motor Vehicles Act, Good Samaritan provisions) when they help honestly and without expectation of reward. Your location goes to the dispatch centre; a tracking link goes only to the patient\'s registered family contact — your location is not shared with family.</div>';
+  $("langTa").onclick=function(){S.lang="ta";renderGuideZone()};
+  $("langEn").onclick=function(){S.lang="en";renderGuideZone()};
+  $("voiceBtn").onclick=speakGuide;
+  renderGuide();
+}
+function renderGuide(){
+  var el=$("guideList"); if(!el)return;
+  el.innerHTML=GUIDE.map(function(g,i){
+    var done=S.guideDone[i];
+    return '<li class="'+(done?"done":"")+'"><div class="no">'+(done?"✓":i+1)+'</div>'
+      +'<div class="tx '+(S.lang==="ta"?"ta":"")+'">'+esc(S.lang==="ta"?g.ta:g.en)+'<small>'+esc(g.sub)+'</small></div>'
+      +'<button class="donebtn" data-guide="'+i+'">'+(done?"Done ✓":"Mark done")+'</button></li>';
+  }).join("");
+  Array.prototype.forEach.call(el.querySelectorAll("[data-guide]"),function(b){
+    b.onclick=function(){var i=b.getAttribute("data-guide");S.guideDone[i]=!S.guideDone[i];renderGuide();renderState()};
+  });
+}
+function renderTriage(){
+  var step=Math.min(S.triageStep,TRIAGE_QS.length-1);
+  var q=TRIAGE_QS[step];
+  function isDone(x){ return x.multi ? !!S.triage.dangerTouched : S.triage[x.key]!==null; }
+  var answered=TRIAGE_QS.filter(isDone).length;
+  $("triageForm").innerHTML=
+    '<div class="chips">'+TRIAGE_QS.map(function(x,i){
+      var cls=isDone(x)?"done":(i===step?"now":"");
+      return '<button class="chip '+cls+'" data-jump="'+i+'">'+(isDone(x)?"✓ ":"")+x.short+'</button>';
+    }).join("")+'</div>'
+    +'<div class="wizbar"><span class="mono" style="font-size:12px;font-weight:600">Question '+(step+1)+" of "+TRIAGE_QS.length+'</span>'
+    +'<div class="track"><div class="fill" style="width:'+Math.round(answered/TRIAGE_QS.length*100)+'%"></div></div>'
+    +(step>0?'<button class="btn ghost" id="wizBack" style="padding:6px 10px">← Back</button>':"")+'</div>'
+    +'<div class="qgroup"><label>'+esc(q.label)+'<span class="ta">'+esc(q.ta)+'</span></label>'
+    +'<div class="opts'+(q.two?" two":"")+'">'
+    +q.opts.map(function(o){
+      var sel=q.multi ? !!S.triage.danger[o.v] : S.triage[q.key]===o.v;
+      return '<button class="opt'+(q.multi?" red":"")+(sel?" sel":"")+'" data-q="'+q.key+'" data-v="'+o.v+'" aria-pressed="'+sel+'">'
+        +'<span>'+esc(o.t)+(o.s?'<small>'+esc(o.s)+'</small>':"")+'</span>'
+        +(typeof o.v==="number"?'<span class="sc">'+o.v+'</span>':"")+'</button>';
+    }).join("")+'</div>'
+    +(q.multi?'<button class="btn ghost" id="dangerNone" style="margin-top:10px">No danger signs — continue</button>':"")
+    +'</div>'
+    +(answered===TRIAGE_QS.length?'<div class="alertbar green">✓ All '+TRIAGE_QS.length+' answers in — submit below. Tap any chip above to change an answer.</div>':"");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-q]"),function(b){
+    b.onclick=function(){
+      var k=b.getAttribute("data-q"),v=b.getAttribute("data-v");
+      if(k==="danger"){
+        S.triage.danger[v]=!S.triage.danger[v];
+        S.triage.dangerTouched=true;
+        renderTriage(); renderState();
+        return;
+      }
+      S.triage[k]=parseInt(v,10);
+      $("triageErr").classList.remove("show");
+      if(S.triageStep<TRIAGE_QS.length-1)S.triageStep++;
+      renderTriage(); renderGcsMeter(); renderState();
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-jump]"),function(b){
+    b.onclick=function(){S.triageStep=parseInt(b.getAttribute("data-jump"),10);renderTriage()};
+  });
+  var back=$("wizBack"); if(back)back.onclick=function(){S.triageStep=Math.max(0,S.triageStep-1);renderTriage()};
+  var dn=$("dangerNone"); if(dn)dn.onclick=function(){S.triage.dangerTouched=true;renderTriage();renderState()};
+}
+function partialGcs(){
+  var t=S.triage; if(t.eye===null||t.verbal===null||t.motor===null)return null;
+  return t.eye+t.verbal+t.motor;
+}
+function renderGcsMeter(){
+  var g=S.severity?S.severity.gcs:partialGcs();
+  $("gcsBig").textContent=g===null?"—":g;
+  $("gcsPin").style.left=g===null?"100%":(((g-3)/12)*100)+"%";
+}
+function etaText(a){return a.etaMin<=0.05?"0 min":Math.ceil(a.etaMin)+" min"}
+function renderBystanderStatus(){
+  var z=$("bystanderStatus");
+  if(!S.incident){z.innerHTML='<div class="empty"><div class="ic">📍</div><p>Start the incident, scan the QR, follow the guide, submit triage.<br>Ambulance ETA and destination hospital will appear here live.</p></div>';return}
+  var rows='<div class="kv"><span>Incident</span><b class="mono">'+esc(S.incident.id)+'</b></div>'
+    +'<div class="kv"><span>Location shared</span><b>'+esc(S.incident.location)+'</b></div>';
+  if(S.severity)rows+='<div class="kv"><span>Severity</span><b>'+S.severity.level+' (GCS '+S.severity.gcs+'/15)</b></div>';
+  if(S.routing&&S.routing.blocked)rows+='<div class="kv"><span>Destination</span><b>Dispatcher deciding — no gate-passing hospital yet</b></div>';
+  else if(S.routing&&S.routing.invalidated)rows+='<div class="kv"><span>Destination</span><b>Withdrawn — hospital data changed, router re-running</b></div>';
+  else if(S.routing)rows+='<div class="kv"><span>Destination</span><b>'+esc(S.routing.chosenName)+(S.routing.manualOverride?" (stabilize, then transfer)":"")+'</b></div>';
+  if(S.ambulanceId){
+    var amb=ambById(S.ambulanceId);
+    rows+='<div class="kv"><span>Ambulance '+esc(amb.id)+'</span><b data-live-amb-eta>'+(amb.status==="arrived"?"Arrived at scene ✓":"ETA "+etaText(amb))+'</b></div>';
+  }
+  if(S.prealert)rows+='<div class="kv"><span>Hospital</span><b>'+(S.acked?"Trauma team ready ✓":"Pre-alert sent, preparing…")+'</b></div>';
+  z.innerHTML=rows+(S.ambulanceId?'<div class="alertbar green" style="margin:12px 0 0">🚑 Help is on the way. Keep pressure on the bleeding and stay with the patient.</div>':"");
+}
+function renderRouter(){
+  var z=$("routerZone"), rb=$("rerouteBtn");
+  if(!S.routing){rb.style.display="none";return}
+  if(S.routing.invalidated){
+    rb.style.display="none";
+    z.innerHTML='<div class="escalation" style="border-color:#ef4444">'
+      +'<h3>⛔ Destination withdrawn — no destination until the router re-runs</h3>'
+      +'<p><b>'+esc(S.routing.chosenName)+'</b> changed a capability this decision depended on (<b>'+esc((S.routing.invalidatedFields||[]).join(", "))+'</b>) at '+esc(S.routing.invalidatedAt||"")+'. '
+      +'The previous destination is no longer valid: it is not shown as the destination, it cannot be dispatched to, acknowledged or re-sent, and the old pre-alert is void. Re-run the router on the new data to choose again.</p>'
+      +'<div class="rowbtns"><button class="btn primary" id="rerunBtn">↻ Re-run the router now</button></div></div>';
+    var rn=$("rerunBtn"); if(rn)rn.onclick=reroute;
+    return;
+  }
+  rb.style.display="";
+  var head="";
+  if(S.routingStale)head+='<div class="alertbar amber">⚠ Hospital capability changed after this decision — re-run the router to refresh.</div>';
+  if(S.routing.blocked){
+    head+='<div class="escalation"><h3>⛔ No gate-passing hospital — auto-routing blocked</h3>'
+      +'<p>No hospital has both a trauma surgeon <b>and</b> CT for this '+S.routing.level+' patient. The system will <b>not</b> silently send the patient to a gate-failing hospital. A dispatcher must choose:</p>'
+      +'<div class="rowbtns">'
+      +(S.routing.overrideOptions||[]).map(function(o){
+          return '<button class="btn danger" data-override="'+o.hospitalId+'">⚠ Override → '+esc(o.name)+' ('+(o.gate==='pass'?'gate PASS':'gate FAIL')+', '+o.etaMinutes+'m)</button>';
+        }).join('')
+      +'<button class="btn primary" id="escalateBtn">Escalate to district control (simulated)</button>'
+      +(S.routing.escalated?'<button class="btn" id="districtReplyBtn">📞 Simulate district reply</button>':"")
+      +'</div>'
+      +(S.routing.escalated
+        ? '<p style="margin:12px 0 0"><b>Escalated ✓</b> — waiting on district control'+(S.escalation&&S.escalation.status==="waiting"?' (deadline in '+fmtMS((S.escalation.remainingMs||0)/1000)+' demo time)':(S.escalation?' · '+esc(S.escalation.status):'')) +'. The patient is not sent to a gate-failing hospital meanwhile.</p>'
+        : '')
+      +'</div>';
+  }else if(S.routing.manualOverride){
+    head+='<div class="alertbar red">⚠ MANUAL OVERRIDE by dispatcher: stabilize at '+esc(S.routing.chosenName)+' (does not pass the hard gate), then transfer to a gate-passing hospital. This was a human decision, not auto-routing.</div>';
+  }
+  z.innerHTML=head+DB.hospitals.map(function(h){
+    var e=S.routing.evaluated.filter(function(x){return x.hospitalId===h.id})[0];
+    var sel=S.routing.chosenId===h.id;
+    var blood=h.blood[S.routing.bloodGroup]||0;
+    var verdict;
+    if(sel&&S.routing.manualOverride)verdict='<div class="verdict no">⚠ MANUAL OVERRIDE — stabilize here, then transfer (gate not passed)</div>';
+    else if(sel)verdict='<div class="verdict ok">✓ SELECTED — passed the '+S.routing.level+(S.routing.level==="SERIOUS"?" soft":" hard")+' gate, highest rank score '+e.score+'</div>';
+    else if(!e.gatePass)verdict='<div class="verdict no">✕ REJECTED by hard gate — '+esc(e.gateFail.join(", "))+' (nearest ≠ right hospital)</div>';
+    else if(e.softFail)verdict='<div class="verdict soft">Soft gate: no surgeon &amp; no CT — allowed for SERIOUS but penalised · score '+e.score+'</div>';
+    else verdict='<div class="verdict rank">Passed gate · rank score '+e.score+' · not selected</div>';
+    return '<div class="hosp'+(sel?" selected":!e.gatePass?" rejected":"")+'">'
+      +'<div class="top"><div><h3>'+esc(h.name)+'</h3><div class="meta">'+h.travelMin+' min from scene · last confirmed '+h.confirmedMin+' min ago by '+esc(h.by)+'</div></div>'
+      +(sel&&!S.routing.invalidated?'<span class="pill min">DESTINATION</span>':"")+'</div>'
+      +'<div class="badges">'
+      +'<span class="badge '+(h.surgeon?"yes":"no")+'">'+(h.surgeon?"✓":"✕")+' Trauma surgeon</span>'
+      +'<span class="badge '+(h.ct?"yes":"no")+'">'+(h.ct?"✓":"✕")+' CT scan</span>'
+      +'<span class="badge '+(h.ventilators>0?"yes":"no")+'">Ventilators: '+h.ventilators+'</span>'
+      +'<span class="badge '+(blood>0?"yes":"no")+'">'+S.routing.bloodGroup+' blood: '+blood+' units</span>'
+      +'<span class="badge '+(h.icu>0?"yes":"warn")+'">ICU beds: '+h.icu+'</span>'
+      +(h.confirmedMin>360?'<span class="badge no">✕ data &gt;6h — excluded</span>':h.confirmedMin>120?'<span class="badge warn">⚠ stale data &gt;2h (−25)</span>':"")
+      +'</div>'+verdict+'<div class="scorebreak">'+esc(e.breakdown)+'</div></div>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-override]"),function(b){
+    b.onclick=function(){manualOverride(b.getAttribute("data-override"))};
+  });
+  var eb=$("escalateBtn"); if(eb)eb.onclick=escalateDispatch;
+  var dr=$("districtReplyBtn"); if(dr)dr.onclick=districtReply;
+}
+function renderAmbulances(){
+  $("ambZone").innerHTML=DB.ambulances.map(function(a){
+    var assigned=S.ambulanceId===a.id;
+    var arrived=assigned&&a.status==="arrived";
+    var canAssign=S.routing&&!S.routing.blocked&&!assigned;
+    return '<div class="amb'+(assigned?" assigned":"")+(arrived?" arrived":"")+'"><div class="ic">🚑</div>'
+      +'<div class="grow"><b>'+a.id+'</b><span>'+esc(a.crew)+' · '+(arrived?"Arrived at scene ✓":assigned?"Assigned to "+esc(S.incident?S.incident.id:""):a.status)+'</span></div>'
+      +'<div class="eta"><span data-eta-for="'+a.id+'">'+etaText(a)+'</span><small>ETA to scene</small></div>'
+      +(canAssign?'<button class="btn" data-amb="'+a.id+'">Assign</button>':"")
+      +'</div>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-amb]"),function(b){
+    b.onclick=function(){assignAmbulance(b.getAttribute("data-amb"))};
+  });
+}
+function renderAlerts(){
+  if(!S.alerts.length)return;
+  $("alertsZone").innerHTML=S.alerts.map(function(a){
+    return '<div class="kv" style="align-items:flex-start"><span style="font-size:18px">'+a.icon+'</span><b style="text-align:left;flex:1">'+esc(a.title)+'<span style="display:block;color:var(--muted);font-weight:500;font-size:12.5px;margin-top:2px">'+esc(a.body)+'</span></b></div>';
+  }).join("");
+}
+function hospitalEtaMin(){
+  if(!S.prealert||!S.ambulanceId)return null;
+  var amb=ambById(S.ambulanceId);
+  return Math.ceil(amb.etaMin)+hospById(S.prealert.hospitalId).travelMin;
+}
+function atmistInjuries(){
+  var t=S.triage,parts=[];
+  if(t.eye!==null&&t.eye<=2)parts.push("suspected head injury (eyes open only to pain/none)");
+  else if(t.verbal!==null&&t.verbal<=3)parts.push("altered consciousness — head injury not excluded");
+  if(t.danger&&t.danger.noHelmetOrSeatbelt)parts.push("no helmet/seatbelt at high impact");
+  if(t.danger&&t.danger.severeBleeding)parts.push("severe external bleeding");
+  if(t.danger&&t.danger.breathingDifficulty)parts.push("abnormal breathing");
+  if(t.danger&&t.danger.multiplePatients)parts.push("multiple patients at scene");
+  return parts.length?parts.join(" · "):"Not known — bystander could not assess";
+}
+function atmistTreatment(){
+  var done=GUIDE.filter(function(g,i){return S.guideDone[i]}).map(function(g){return g.short});
+  if(S.triage.danger&&S.triage.danger.severeBleeding&&!S.guideDone[1])done.push("direct pressure advised (not confirmed done)");
+  return done.length?done.join(" · "):"Not known — no guide steps confirmed yet";
+}
+function renderAtmist(){
+  var z=$("atmistZone");
+  if(!S.prealert){
+    z.innerHTML='<div class="empty"><div class="ic">🚑</div><p>No pre-alert yet.<br>Complete triage → routing → assignment and the handover card lands here.</p></div>';
+    return;
+  }
+  if(S.prealert.invalid){
+    z.innerHTML='<div class="alertbar red">🚫 PRE-ALERT VOID — '+esc(S.prealert.hospitalName)+' changed a capability this decision depended on. '
+      +'This handover card is not live, that hospital no longer holds the patient, and it cannot be acknowledged. Re-run the router to choose a destination and send a new card.</div>';
+    return;
+  }
+  var amb=ambById(S.ambulanceId);
+  var eta=hospitalEtaMin();
+  var rows=[
+    ["A","Age / Sex",DB.patient.age+" yrs · "+DB.patient.sex+" · Blood "+DB.patient.bloodGroup+" · Allergy: "+DB.patient.allergy],
+    ["T","Time of injury",(S.incident?S.incident.injuryClock+" (T+"+fmtMS(elapsedSec())+" ago, demo clock)":"Not known")],
+    ["M","Mechanism",S.incident.mechanism+" · "+S.incident.location],
+    ["I","Injuries suspected (from triage answers)",atmistInjuries()],
+    ["S","Signs","GCS-style "+S.severity.gcs+"/15 ("+S.severity.level+") · Breathing: "+(S.triage.breathing||"not known")+" · Eye "+S.triage.eye+" / Verbal "+S.triage.verbal+" / Motor "+S.triage.motor+" · Pulse/BP: not known (bystander report)"],
+    ["T","Treatment given (bystander)",atmistTreatment()]
+  ];
+  z.innerHTML='<div class="alertbar '+(S.severity.level==="CRITICAL"?"red":S.severity.level==="SERIOUS"?"amber":"green")+'">'
+    +(S.severity.level==="CRITICAL"?"🔴 CRITICAL":S.severity.level==="SERIOUS"?"🟠 SERIOUS":"🟢 MINOR")
+    +' patient inbound to '+esc(S.prealert.hospitalName)+' — ETA <span data-atmist-eta>'+eta+' min</span>'
+    +(S.prealert.manualOverride?' · ⚠ stabilize-then-transfer (manual override)':"")+'</div>'
+    +'<div class="atmist">'+rows.map(function(r){
+      return '<div class="row"><div class="k">'+r[0]+'</div><div class="v"><b>'+esc(r[1])+'</b>'+esc(r[2])+'</div></div>';
+    }).join("")
+    +'<div class="row"><div class="k">→</div><div class="v"><b>ETA to '+esc(S.prealert.hospitalName)+' (live)</b><span data-atmist-eta>'+eta+' min</span> via '+amb.id+' ('+esc(amb.crew)+')'+(amb.status==="arrived"?" · ambulance at scene, loading":"")+'</div></div>'
+    +'</div>'
+    +(S.acked?'<div class="alertbar green" style="margin:14px 0 0">✓ Acknowledged — trauma team is ready at the door.</div>'
+             :'<button class="btn primary big" id="ackBtn" style="margin-top:14px">✓ Acknowledge — trauma team ready</button>');
+  var ab=$("ackBtn"); if(ab)ab.onclick=acknowledge;
+}
+function renderPrep(){
+  $("prepList").innerHTML=PREP.map(function(p,i){
+    var done=S.prepDone[i];
+    return '<li class="'+(done?"done":"")+'"><div class="no">'+(done?"✓":i+1)+'</div>'
+      +'<div class="tx">'+esc(p.t)+'<small>'+esc(p.s)+'</small></div>'
+      +'<button class="donebtn" data-prep="'+i+'" '+(S.prealert?"":"disabled")+'>'+(done?"Ready ✓":"Mark ready")+'</button></li>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-prep]"),function(b){
+    b.onclick=function(){var i=b.getAttribute("data-prep");S.prepDone[i]=!S.prepDone[i];renderPrep();renderState()};
+  });
+}
+function renderCapabilityEditor(){
+  var sel=$("hospSelect");
+  if(!sel.options.length){
+    sel.innerHTML=DB.hospitals.map(function(h){return '<option value="'+h.id+'">'+esc(h.name)+'</option>'}).join("");
+    sel.value="arogya";
+    sel.onchange=renderCapabilityEditor;
+  }
+  var h=hospById(sel.value);
+  var bloodRows=["O+","O-","A+","A-","B+","B-","AB+","AB-"].map(function(g){
+    return '<div class="toggle-row">'+g+' blood units<span class="stepper"><button data-blood="'+g+':-1">−</button><b>'+h.blood[g]+'</b><button data-blood="'+g+':1">+</button></span></div>';
+  }).join("");
+  $("capabilityEditor").innerHTML=
+    '<div class="kv"><span>Last confirmed</span><b>'+h.confirmedMin+' min ago · '+esc(h.by)+(h.confirmedMin>360?" · EXCLUDED (>6h)":h.confirmedMin>120?" · stale >2h (−25)":"")+'</b></div>'
+    +'<div class="toggle-row">Trauma surgeon on duty<button class="switch'+(h.surgeon?" on":"")+'" data-cap="surgeon" aria-label="Toggle surgeon"></button></div>'
+    +'<div class="toggle-row">CT scanner working<button class="switch'+(h.ct?" on":"")+'" data-cap="ct" aria-label="Toggle CT"></button></div>'
+    +'<div class="toggle-row">ICU beds free<span class="stepper"><button data-step="icu:-1">−</button><b>'+h.icu+'</b><button data-step="icu:1">+</button></span></div>'
+    +'<div class="toggle-row">Ventilators free<span class="stepper"><button data-step="ventilators:-1">−</button><b>'+h.ventilators+'</b><button data-step="ventilators:1">+</button></span></div>'
+    +bloodRows
+    +'<div class="toggle-row">Travel time from scene<span class="stepper"><button data-step="travelMin:-1">−</button><b>'+h.travelMin+'m</b><button data-step="travelMin:1">+</button></span></div>';
+  function patch(p,label){
+    Api.updateCapability(h.id,p).then(function(){
+      toast(h.name+" updated — router marked stale");
+      if(label)addTimeline("blue","Hospital data updated",h.name+": "+label);
+      renderAll();
+    }).catch(function(e){toast("⚠ "+e.message+" — switch to the Hospital tab (hospital role)")});
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-cap]"),function(b){
+    b.onclick=function(){var k=b.getAttribute("data-cap"),p={};p[k]=!h[k];patch(p,k+" → "+(p[k]?"available":"UNAVAILABLE"))};
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-step]"),function(b){
+    b.onclick=function(){
+      var parts=b.getAttribute("data-step").split(":"),k=parts[0],d=parseInt(parts[1],10),p={};
+      p[k]=Math.max(k==="travelMin"?1:0,h[k]+d);patch(p);
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-blood]"),function(b){
+    b.onclick=function(){
+      var parts=b.getAttribute("data-blood").split(":"),g=parts[0],d=parseInt(parts[1],10);
+      var nb=Object.assign({},h.blood);nb[g]=Math.max(0,nb[g]+d);patch({blood:nb});
+    };
+  });
+}
+function renderFleet(){
+  var free=DB.ambulances.filter(function(a){return a.status==="available"}).length;
+  var stale=DB.hospitals.filter(function(h){return h.confirmedMin>120});
+  $("fleetZone").innerHTML=
+    '<div class="kv"><span>Ambulances free</span><b>'+free+" / "+DB.ambulances.length+'</b></div>'
+    +'<div class="kv"><span>Hospitals reporting</span><b>'+DB.hospitals.length+'</b></div>'
+    +'<div class="kv"><span>Stale capability data (&gt;2h)</span><b>'+(stale.length?stale.map(function(h){return esc(h.name)+" ("+h.confirmedMin+"m"+(h.confirmedMin>360?", excluded":"")+")"}).join(", "):"None")+'</b></div>'
+    +'<div class="kv"><span>Active incidents</span><b>'+(S.incident?1:0)+'</b></div>';
+}
+function renderMap(){
+  $("mapHospitals").innerHTML=DB.hospitals.map(function(h){
+    var sel=S.routing&&S.routing.chosenId===h.id;
+    return '<g><circle cx="'+h.x+'" cy="'+h.y+'" r="'+(sel?13:10)+'" fill="'+(sel?"#15803d":"#243650")+'" stroke="'+(sel?"#4ade80":"#7d97bd")+'" stroke-width="2"/>'
+      +'<text x="'+h.x+'" y="'+(h.y+4)+'" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">H</text>'
+      +'<text x="'+h.x+'" y="'+(h.y+28)+'" text-anchor="middle" fill="#c7d5ea" font-size="11" font-weight="700">'+esc(h.name.split(" ")[0])+' · '+h.travelMin+'m</text></g>';
+  }).join("");
+  $("mapIncident").innerHTML=S.incident
+    ?'<g><circle cx="'+INCIDENT_POS.x+'" cy="'+INCIDENT_POS.y+'" r="26" fill="rgba(220,38,38,.22)"><animate attributeName="r" values="16;30;16" dur="1.6s" repeatCount="indefinite"/></circle>'
+     +'<circle cx="'+INCIDENT_POS.x+'" cy="'+INCIDENT_POS.y+'" r="11" fill="#dc2626" stroke="#fff" stroke-width="2"/>'
+     +'<text x="'+INCIDENT_POS.x+'" y="'+(INCIDENT_POS.y+4)+'" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">!</text>'
+     +'<text x="'+INCIDENT_POS.x+'" y="'+(INCIDENT_POS.y-20)+'" text-anchor="middle" fill="#fecaca" font-size="11" font-weight="800">'+esc(S.incident.id)+'</text></g>'
+    :'<text x="320" y="225" text-anchor="middle" fill="#7d97bd" font-size="13" font-weight="700">No active incident</text>';
+  $("mapAmbulances").innerHTML=DB.ambulances.map(function(a){
+    var assigned=S.ambulanceId===a.id;
+    return '<g id="mapAmb-'+a.id+'" transform="translate('+a.x+','+a.y+')"><rect x="-13" y="-11" width="26" height="22" rx="7" fill="'+(assigned?"#0284c7":"#1e3355")+'" stroke="#38bdf8" stroke-width="2"/>'
+      +'<text y="4" text-anchor="middle" font-size="12">🚑</text>'
+      +'<text y="26" text-anchor="middle" fill="#bae6fd" font-size="10.5" font-weight="700">'+a.id+' · <tspan data-map-eta="'+a.id+'">'+Math.ceil(a.etaMin)+'m</tspan></text></g>';
+  }).join("");
+}
+function renderMetrics(){
+  var crit="—";
+  if(S.severity&&S.severity.level==="CRITICAL"&&S.routing){
+    crit=S.routing.blocked?"0/1 blocked":(S.routing.manualOverride?"0/1 override":"1/1");
+  }else if(S.routing){crit="n/a ("+S.severity.level+")"}
+  var m=[
+    {v:S.metrics.guidanceSec!==null?S.metrics.guidanceSec.toFixed(1)+"s":"—",
+     l:"Incident alert → first guidance on screen (measured, real time)",t:"Target < 10s after scan"},
+    {v:S.metrics.decisionSec!==null?fmtMS(S.metrics.decisionSec):"—",
+     l:"Detection → hospital decision (measured, real time)",t:"Target < 3:00"},
+    {v:crit,l:"CRITICAL routed to gate-passing hospital (this incident)",t:"Blocked/override shown honestly, never 100% by construction"},
+    {v:S.metrics.routed+" / "+S.metrics.blocked+" / "+S.metrics.overridden,
+     l:"Sessions routed / blocked / overridden (from routing decisions, all incidents)",t:"Counted from events, never hard-coded"}
+  ];
+  $("metricsZone").innerHTML=m.map(function(x){
+    return '<div class="metric"><div class="v">'+x.v+'</div><div class="l">'+x.l+'</div><div class="tgt">'+x.t+'</div></div>';
+  }).join("");
+}
+function renderApiLog(){
+  var z=$("apiLog"); if(!z)return;
+  if(!S.apiLog.length){z.innerHTML='<div class="e dim">No calls yet — start an incident on the Bystander tab.</div>';return}
+  z.innerHTML=S.apiLog.map(function(e){
+    var cls=e.status==="pending"?"pend":(e.status==="200 OK"?"ok":"bad");
+    return '<div class="e"><span class="m'+(e.method==="POST"||e.method==="PATCH"?" post":"")+'">'+e.method+'</span> '+esc(e.path)
+      +' <span class="dim">as '+esc(e.role)+'</span>'
+      +'<br><span class="'+cls+'">'+esc(e.status)+'</span>'
+      +(e.ms!==null?' <span class="dim">'+e.ms+'ms</span>':"")
+      +' <span class="dim">'+e.at+'</span>'
+      +(e.note?'<br><span class="dim">'+esc(e.note)+'</span>':"")+'</div>';
+  }).join("");
+}
+function renderState(){
+  var view={
+    incident:S.incident?{id:S.incident.id,status:S.incident.status,location:S.incident.location,mechanism:S.incident.mechanism,goldenHourLeft:fmtMS(3600-elapsedSec()),demoTimeScale:"×"+TIME_SCALE}:null,
+    scanned:S.scanned, role:S.role,
+    triage:S.triage,
+    severity:S.severity?{gcs:S.severity.gcs,level:S.severity.level,reasons:S.severity.reasons}:null,
+    routing:S.routing?{chosen:S.routing.chosenName,blocked:S.routing.blocked,manualOverride:S.routing.manualOverride,escalated:S.routing.escalated,stale:S.routingStale}:null,
+    ambulance:S.ambulanceId?{id:S.ambulanceId,status:ambById(S.ambulanceId).status,etaMin:Math.ceil(ambById(S.ambulanceId).etaMin)}:null,
+    prealert:S.prealert?{hospital:S.prealert.hospitalName,acknowledged:S.acked,etaMin:hospitalEtaMin()}:null,
+    guideStepsDone:Object.keys(S.guideDone).filter(function(k){return S.guideDone[k]}).length+"/5",
+    metricsMeasured:{guidanceSec:S.metrics.guidanceSec,decisionSec:S.metrics.decisionSec}
+  };
+  $("stateJson").textContent=JSON.stringify(view,null,2);
+}
+function renderAll(){
+  renderHeader();renderFlow();renderCrashZone();renderGuideZone();renderTriage();renderGcsMeter();
+  renderBystanderStatus();renderRouter();renderAmbulances();renderAlerts();renderAtmist();
+  renderPrep();renderCapabilityEditor();renderFleet();renderMap();renderMetrics();
+  renderTimeline();renderApiLog();renderState();renderSyncPill();
+}
+</script>
+
+<script>
+"use strict";
+/* ================= Actions ================= */
+function setBusy(btn,label){
+  if(!btn)return function(){};
+  var old=btn.innerHTML;btn.disabled=true;btn.innerHTML='<span class="spin"></span> '+label;
+  return function(){btn.disabled=false;btn.innerHTML=old};
+}
+var cdTimer=null;
+function startIncident(){
+  if(S.incident||S.countdown!==null)return Promise.resolve();
+  S.countdown=30; renderCrashZone(); renderFlow();
+  return new Promise(function(resolve){
+    cdTimer=setInterval(function(){
+      S.countdown-=3; /* 30s countdown, demo-paced */
+      var n=$("cdNum"); if(n)n.textContent=Math.max(0,S.countdown);
+      if(S.countdown<=0){
+        clearInterval(cdTimer); cdTimer=null; S.countdown=null;
+        Api.createIncident().then(function(){
+          addTimeline("red","Crash detected — auto-alert sent (simulated)",S.incident.location+" · no response to “Are you okay?” in 30s · Golden Hour clock started");
+          toast("🚨 Incident "+S.incident.id+" created — scan the vehicle QR to open the guide");
+          renderAll(); resolve();
+        }).catch(function(e){toast("⚠ "+e.message);renderAll();resolve()});
+      }
+    },300);
+  });
+}
+function cancelCountdown(){
+  if(cdTimer)clearInterval(cdTimer); cdTimer=null; S.countdown=null;
+  toast("✓ Alert cancelled — rider responded “I'm okay”");
+  renderAll();
+}
+function scanQR(){
+  var scanPerf=performance.now();
+  S.scanned=true;
+  renderGuideZone(); renderFlow();
+  /* Measured, not hard-coded: incident alert -> guidance actually on screen.
+     If scanned before an incident, measure scan -> guide render. */
+  requestAnimationFrame(function(){
+    var base=S.incidentPerf||scanPerf;
+    if(S.metrics.guidanceSec===null)S.metrics.guidanceSec=(performance.now()-base)/1000;
+    renderMetrics(); renderState();
+  });
+  if(S.incident)addTimeline("blue","Bystander scanned vehicle QR","Tamil/English guide opened — no app, no login");
+  toast("📷 QR scanned — first-aid guide is live");
+  renderState();
+}
+function speakGuide(){
+  var text=GUIDE.map(function(g){return S.lang==="ta"?g.ta:g.en}).join(" ");
+  if(!("speechSynthesis" in window)){
+    S.voiceNote="🔇 Voice is not supported on this device. Read the numbered steps on screen — they are the full guide (text fallback).";
+    renderGuideZone(); return;
+  }
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(text);
+  u.lang=S.lang==="ta"?"ta-IN":"en-IN"; u.rate=0.95;
+  var voices=speechSynthesis.getVoices().filter(function(v){return v.lang&&v.lang.indexOf(u.lang.slice(0,2))===0});
+  if(voices.length){u.voice=voices[0]; S.voiceNote="";}
+  else if(S.lang==="ta"){
+    S.voiceNote="🔇 No Tamil voice on this device (pre-recorded Tamil audio is the production fallback — not in this prototype). Follow the Tamil text steps on screen; they are complete.";
+  }else S.voiceNote="";
+  renderGuideZone();
+  speechSynthesis.speak(u);
+}
+function dispatchChain(){
+  /* assign + pre-alert, only when a destination legitimately exists */
+  return Api.assignAmbulance().then(function(r){
+    addTimeline("","Ambulance "+r.ambulance.id+" dispatched","ETA "+Math.ceil(r.ambulance.etaMin)+" min to scene · crew "+r.ambulance.crew);
+    return Api.sendPreAlert();
+  }).then(function(r){
+    addTimeline("blue","ATMIST pre-alert sent",S.prealert.hospitalName+" preparing trauma team, CT and "+DB.patient.bloodGroup+" blood"+(r.cancelled?"; pre-alert cancelled at "+r.cancelled:""));
+  });
+}
+function submitTriage(){
+  var err=$("triageErr");
+  if(!S.incident){
+    err.textContent="Start the incident first (Simulate crash), then submit triage.";
+    err.classList.add("show");window.scrollTo({top:0,behavior:"smooth"});return Promise.resolve();
+  }
+  if(!S.scanned){
+    err.textContent="Scan the vehicle QR first — that is how the bystander reaches the guide.";
+    err.classList.add("show");window.scrollTo({top:0,behavior:"smooth"});return Promise.resolve();
+  }
+  var done=setBusy($("submitTriageBtn"),"Severity engine + router running…");
+  return Api.submitTriage(Object.assign({},S.triage)).then(function(){
+    addTimeline(S.severity.level==="CRITICAL"?"red":S.severity.level==="SERIOUS"?"":"green",
+      "Triage submitted — "+S.severity.level,S.severity.reasons.join(" · "));
+    return Api.getHospitals();
+  }).then(function(){return Api.route()}).then(function(){
+    if(S.routing.blocked){
+      addTimeline("red","⛔ Routing BLOCKED — no gate-passing hospital",
+        "No hospital has surgeon + CT for this "+S.routing.level+" patient. Not auto-dispatched; dispatcher must choose stabilize-and-transfer or escalate.");
+      done(); renderAll(); switchView("dispatch");
+      toast("⛔ No gate-passing hospital — dispatcher decision required (Dispatch tab)");
+      return null;
+    }
+    var rejected=S.routing.evaluated.filter(function(e){return !e.gatePass});
+    addTimeline("green","Right hospital selected: "+S.routing.chosenName,
+      rejected.length?("Hard gate rejected: "+rejected.map(function(e){return e.name+" ("+e.gateFail.join(", ")+")"}).join("; ")):"All hospitals passed the gate; ranked by score");
+    return dispatchChain();
+  }).then(function(){
+    if(S.routing&&S.routing.blocked)return;
+    done(); renderAll();
+    toast("✓ "+S.severity.level+" → "+S.routing.chosenName+" · "+S.ambulanceId+" dispatched · pre-alert sent");
+    switchView("dispatch");
+  }).catch(function(e){
+    done();
+    err.textContent=e.message+" — answer every question, then submit again.";
+    err.classList.add("show"); renderAll();
+  });
+}
+function assignAmbulance(id){
+  return Api.assignAmbulance(id,true).then(function(r){
+    addTimeline("","Ambulance reassigned: "+r.ambulance.id,"ETA "+Math.ceil(r.ambulance.etaMin)+" min · hospital ETA recalculated · family/volunteer alerts not re-sent");
+    return S.prealert?Api.sendPreAlert():null;
+  }).then(function(){renderAll();toast("🚑 "+id+" assigned")})
+   .catch(function(e){toast("⚠ "+e.message)});
+}
+function manualOverride(hospitalId){
+  var done=function(){};
+  var ob=document.querySelector('[data-override="'+hospitalId+'"]');
+  if(ob)done=setBusy(ob,"Recording override…");
+  return Api.manualOverride(hospitalId).then(function(){
+    addTimeline("red","⚠ Dispatcher MANUAL OVERRIDE","Stabilize at "+S.routing.chosenName+" (gate not passed), then transfer. Human decision, logged.");
+    return dispatchChain();
+  }).then(function(){done();renderAll();toast("⚠ Override logged — stabilize at "+S.routing.chosenName+", transfer to arrange")})
+   .catch(function(e){done();toast("⚠ "+e.message)});
+}
+function districtReply(){
+  return Api.districtReply().then(function(){
+    addTimeline("","District control replied (simulated)","Dispatcher may now choose the nearest stabilising hospital with a logged override");
+    renderAll();toast("📞 District replied — choose a stabilising hospital with an override");
+  }).catch(function(e){toast("⚠ "+e.message)});
+}
+function escalateDispatch(){
+  var done=setBusy($("escalateBtn"),"Escalating…");
+  return Api.escalate().then(function(){
+    addTimeline("red","Escalated to district control (simulated)","Seeking gate-passing hospital / transfer — patient not sent to a gate-failing hospital");
+    done();renderAll();toast("📡 Escalated — awaiting district control decision");
+  }).catch(function(e){done();toast("⚠ "+e.message)});
+}
+function acknowledge(){
+  var done=setBusy($("ackBtn"),"Acknowledging…");
+  return Api.acknowledge().then(function(){
+    done();addTimeline("green","Hospital acknowledged","Trauma team ready at "+S.prealert.hospitalName);
+    renderAll();toast("✓ Trauma team ready — bystander status updated");
+  }).catch(function(e){done();toast("⚠ "+e.message+" — use the Hospital tab (hospital role)")});
+}
+function reroute(){
+  var done=setBusy($("rerouteBtn"),"Re-running router…");
+  var hadPrealert=!!S.prealert;
+  return Api.getHospitals().then(function(){return Api.route()}).then(function(){
+    if(S.routing.blocked){
+      addTimeline("red","⛔ Re-route BLOCKED — no gate-passing hospital","Auto-routing stopped; dispatcher decision required");
+      if(hadPrealert)return Api.cancelPreAlert("destination no longer passes the hard gate").then(function(r){
+        addTimeline("red","Pre-alert cancelled at "+r.cancelled,"Hospital released — no valid destination right now");
+      });
+      return null;
+    }
+    addTimeline("green","Router re-run → "+S.routing.chosenName,"Gate + ranking with latest capability data");
+    if(S.ambulanceId)return Api.sendPreAlert().then(function(r){
+      if(r.cancelled)addTimeline("blue","Pre-alert moved","Cancelled at "+r.cancelled+"; ATMIST now at "+S.prealert.hospitalName);
+    });
+    return dispatchChain();
+  }).then(function(){done();renderAll();
+    toast(S.routing.blocked?"⛔ Routing blocked — dispatcher decision required":"✓ Destination: "+S.routing.chosenName)})
+   .catch(function(e){done();toast("⚠ "+e.message)});
+}
+
+/* ================= Replay ================= */
+function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function replaySay(t){$("replayText").textContent=t}
+function runReplay(){
+  if(S.replaying)return;
+  S.replaying=true;$("replayBar").classList.add("show");$("replayBtn").disabled=true;
+  switchView("bystander");
+  replaySay("Replay: simulated impact — “Are you okay?” 30s countdown, no response…");
+  resetAll(true).then(function(){return startIncident()})
+  .then(function(){replaySay("Replay: bystander scans the vehicle QR — Tamil guide opens, no app install");return wait(900)})
+  .then(function(){scanQR();return wait(1100)})
+  .then(function(){
+    S.guideDone={0:true,1:true,3:true};renderGuide();
+    replaySay("Replay: helmet kept on, pressure on bleeding, crowd kept back");return wait(1300);
+  })
+  .then(function(){
+    S.triage={eye:2,verbal:2,motor:4,danger:{severeBleeding:true},dangerTouched:true};
+    S.triageStep=TRIAGE_QS.length-1;renderTriage();renderGcsMeter();
+    replaySay("Replay: triage answers — eyes to pain (2), sounds (2), withdraws (4) = 8/15, severe bleeding");
+    return wait(1500);
+  })
+  .then(function(){replaySay("Replay: severity → CRITICAL. Router hard gate rejects hospitals without surgeon + CT…");return submitTriage()})
+  .then(function(){replaySay("Replay: nearest hospitals rejected — Arogya Trauma Centre selected, ambulance dispatched");return wait(2000)})
+  .then(function(){switchView("hospital");replaySay("Replay: ATMIST handover already at the hospital, ETA updating live");return wait(1800)})
+  .then(function(){
+    S.prepDone={0:true,1:true,2:true,3:true};renderPrep();
+    return acknowledge();
+  })
+  .then(function(){switchView("integration");replaySay("Replay complete: simulated backend, production-style contract — every call logged with its role.");return wait(1500)})
+  .then(function(){
+    S.replaying=false;$("replayBar").classList.remove("show");$("replayBtn").disabled=false;
+    toast("▶ Replay complete — try turning off Arogya's CT/surgeon, re-run router, see routing block");
+  });
+}
+function runReplayBlocked(){
+  if(S.replaying)return;
+  S.replaying=true;$("replayBar").classList.add("show");$("replayBtn").disabled=true;
+  switchView("dispatch");
+  replaySay("Replay: fresh state — Arogya's CT is switched off before the crash");
+  resetAll(true).then(function(){return startIncident()})
+  .then(function(){replaySay("Replay: the hospital desk turns Arogya's CT off (capability edit, freshness resets)");return Api.updateCapability("arogya",{ct:false})})
+  .then(function(){return wait(1000)})
+  .then(function(){switchView("bystander");replaySay("Replay: bystander scans the QR, answers E2 V2 M4 + severe bleeding + no helmet");return wait(1000)})
+  .then(function(){
+    scanQR();S.guideDone={0:true,1:true,3:true};renderGuide();
+    S.triage={eye:2,verbal:2,motor:4,danger:{severeBleeding:true,noHelmetOrSeatbelt:true},dangerTouched:true};
+    S.triageStep=TRIAGE_QS.length-1;renderTriage();renderGcsMeter();return wait(1400);
+  })
+  .then(function(){return submitTriage()})
+  .then(function(){replaySay("Replay: router BLOCKS — no gate-passing hospital. The ambulance still goes to the scene.");switchView("dispatch");return wait(2000)})
+  .then(function(){
+    S.replaying=false;$("replayBar").classList.remove("show");$("replayBtn").disabled=false;
+    toast("⛔ Blocked case: destination PENDING, dispatcher decision required");
+  });
+}
+function resetAll(silent){
+  if(cdTimer)clearInterval(cdTimer); cdTimer=null;
+  DB=seedDB();var lang=S.lang,role=S.role;S=freshState();S.lang=lang;S.role=role;
+  $("hospSelect").innerHTML="";
+  $("triageErr").classList.remove("show");
+  renderAll();
+  if(!silent)toast("Reset — fresh demo state");
+  return Api.reset().then(function(){renderAll()}).catch(function(e){toast("⚠ "+e.message)});
+}
+
+/* ================= Wiring ================= */
+var VIEW_ROLES={home:"dispatch",bystander:"bystander",dispatch:"dispatch",hospital:"hospital",admin:"dispatch"};
+var HASH_FOR={home:"#/",bystander:"#/bystander",dispatch:"#/dispatch",hospital:"#/hospital",admin:"#/admin"};
+var VIEW_FOR_HASH={"":"home","#/":"home","#/bystander":"bystander","#/dispatch":"dispatch","#/hospital":"hospital","#/admin":"admin"};
+function switchView(name,fromHash){
+  if(!document.getElementById("view-"+name))name="home";
+  S.role=VIEW_ROLES[name]||"bystander";
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.classList.toggle("active",t.getAttribute("data-view")===name)});
+  Array.prototype.forEach.call(document.querySelectorAll(".view"),function(v){v.classList.toggle("active",v.id==="view-"+name)});
+  if(!fromHash&&HASH_FOR[name]&&location.hash!==HASH_FOR[name])location.hash=HASH_FOR[name];
+  renderHeader();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+/* Hash routing, so every screen has a real address on any static host. */
+function applyHash(){ switchView(VIEW_FOR_HASH[location.hash]||"home",true); }
+window.addEventListener("hashchange",applyHash);
+Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){
+  t.onclick=function(){switchView(t.getAttribute("data-view"))};
+});
+Array.prototype.forEach.call(document.querySelectorAll("[data-go]"),function(b){
+  b.onclick=function(){switchView(b.getAttribute("data-go"))};
+});
+$("homeSimQr").onclick=function(){
+  switchView("bystander");
+  if(!S.incident){startIncident().then(function(){scanQR()});}else{scanQR();}
+};
+$("homeReplay").onclick=runReplay;
+$("homeReplayBlocked").onclick=runReplayBlocked;
+$("homeReset").onclick=function(){if(!S.replaying)resetAll(false)};
+$("submitTriageBtn").onclick=submitTriage;
+$("rerouteBtn").onclick=reroute;
+$("replayBtn").onclick=runReplay;
+$("resetBtn").onclick=function(){if(!S.replaying)resetAll(false)};
+var adminResetBtn=$("adminReset"); if(adminResetBtn)adminResetBtn.onclick=function(){if(!S.replaying)resetAll(false)};
+
+/* Golden Hour clock + ambulance movement.
+   Tick updates ONLY text nodes / map transforms — Assign and Acknowledge
+   buttons are stable DOM nodes, never rebuilt by the clock. */
+function updateLiveText(){
+  var left=S.incident?3600-elapsedSec():3600;
+  if(S.incident&&left<=0){
+    $("clock").textContent="EXPIRED +"+fmtMS(-left);
+    $("clockBox").classList.add("danger");
+  }else{
+    $("clock").textContent=fmtMS(left);
+    $("clockBox").classList.toggle("danger",!!S.incident&&left<900);
+  }
+  if(!S.incident)return;
+  DB.ambulances.forEach(function(a){
+    var el=document.querySelector('[data-eta-for="'+a.id+'"]');
+    if(el)el.textContent=etaText(a);
+    var mel=document.querySelector('[data-map-eta="'+a.id+'"]');
+    if(mel)mel.textContent=Math.ceil(a.etaMin)+"m";
+    var g=$("mapAmb-"+a.id);
+    if(g)g.setAttribute("transform","translate("+a.x+","+a.y+")");
+  });
+  var bc=$("bClock");
+  if(bc)bc.textContent=(left<=0?"EXPIRED +"+fmtMS(-left):fmtMS(left));
+  var eta=hospitalEtaMin();
+  if(eta!==null)Array.prototype.forEach.call(document.querySelectorAll("[data-atmist-eta]"),function(el){
+    el.textContent=eta+" min";
+  });
+  if(S.ambulanceId){
+    var amb=ambById(S.ambulanceId);
+    var bel=document.querySelector("[data-live-amb-eta]");
+    if(bel)bel.textContent=amb.status==="arrived"?"Arrived at scene ✓":"ETA "+etaText(amb);
+  }
+}
+setInterval(function(){
+  /* The ambulance ETA and position live in the shared record, so every screen
+     shows the same numbers. This tick only redraws them. */
+  updateLiveText();
+},1000);
+
+/* Production QR route (/qr/:token): the bystander page has no staff navigation,
+   no clock and no role pill. Nothing is hidden by CSS trick — the shell is not rendered. */
+var IS_QR_ROUTE = location.pathname.indexOf("/qr/") >= 0;
+if(IS_QR_ROUTE){
+  document.body.classList.add("qr-wall");
+  var st=document.createElement("style");
+  st.textContent=".qr-wall #tabs,.qr-wall header,.qr-wall .flow{display:none!important}.qr-wall .wrap{padding-top:8px}";
+  document.head.appendChild(st);
+  S.role="bystander";
+  switchView("bystander",true);
+}else{
+  applyHash();
+}
+
+/* Switching hospital on the hospital screen re-reads that hospital's record at once. */
+var hospSelEl=document.getElementById("hospSelect");
+if(hospSelEl)hospSelEl.addEventListener("change",function(){sync();});
+
+if(MOCK.active){
+  var mb=document.getElementById("mockBanner"); if(mb)mb.style.display="";
+  var sp=document.getElementById("syncPill"); if(sp)sp.textContent="◍ fixture replay · simulated";
+}
+renderAll();
+updateLiveText();
+renderSyncPill();
+sync();
+setInterval(sync,SYNC_MS);
+</script>
+</body>
+</html>

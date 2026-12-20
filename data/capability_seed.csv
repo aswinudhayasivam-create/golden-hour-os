@@ -1,0 +1,5 @@
+hospital_id,name,eta_minutes,trauma_surgeon,ct,icu_beds,ventilators,blood_O+,blood_O-,blood_A+,blood_A-,blood_B+,blood_B-,blood_AB+,blood_AB-,data_age_hours_before_seed,last_confirmed_by,source,source_document,generated_at
+city,City General Hospital,5,no,no,2,1,2,0,1,0,1,0,0,0,0.4,Nurse Priya,seed,Master specification Section 13 seed data (src/db.js),2026-12-20T19:30:04+05:30
+metro,Metro Multispeciality,8,yes,no,4,3,4,1,3,0,2,0,1,0,1.0,Dr. Rao,seed,Master specification Section 13 seed data (src/db.js),2026-12-20T19:30:04+05:30
+arogya,Arogya Trauma Centre,12,yes,yes,3,4,6,2,4,1,3,1,1,0,0.2,Dr. Meena,seed,Master specification Section 13 seed data (src/db.js),2026-12-20T19:30:04+05:30
+district,District Govt Hospital,15,yes,yes,5,2,8,3,5,1,4,1,2,1,7.5,Staff Kumar,seed,Master specification Section 13 seed data (src/db.js),2026-12-20T19:30:04+05:30
