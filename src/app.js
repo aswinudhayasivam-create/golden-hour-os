@@ -241,6 +241,7 @@ function createApp(opts = {}) {
           selectionKind: selected ? selectionKind : null,
           selectedNotEligible: selected && !gatePass,
           traumaSurgeon: cap.traumaSurgeon === 'yes', ct: cap.ct === 'yes',
+          corridorNote: cap.corridorNote || null,
           traumaSurgeonState: cap.traumaSurgeon, ctState: cap.ct,
           icuBeds: cap.icuBeds, ventilators: cap.ventilators
         };
