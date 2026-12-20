@@ -187,6 +187,24 @@ test('the snapshot tells the truth about being simulated, and the metrics say wh
   await env.close();
 });
 
+test('a hospital can report a capability as unverified, and the router says so', async () => {
+  const env = await boot();
+  const patched = await env.call('PATCH', '/hospitals/arogya/capability', { role: 'hospital', body: { ct: 'unverified' } });
+  assert.equal(patched.status, 200);
+  const row = patched.body.hospitals.find((h) => h.id === 'arogya');
+  assert.equal(row.ct, 'unverified', 'the value is stored as three-state, not coerced to false');
+
+  await demoChain(env);
+  const state = (await env.call('GET', '/state?role=dispatch', { role: 'dispatch' })).body;
+  const arogya = state.routing.evaluated.find((e) => e.hospitalId === 'arogya');
+  assert.equal(arogya.ctState, 'unverified');
+  assert.equal(arogya.gatePass, false, 'unverified does not pass the CRITICAL hard gate');
+  assert.match(arogya.gateReason, /unverified/i);
+  assert.equal(/no CT/i.test(arogya.gateReason), false, 'never claims the scanner is absent');
+  assert.equal(state.routing.blocked, true, 'with the only gate-passing hospital unverified, routing blocks');
+  await env.close();
+});
+
 test('a favicon is served, not a JSON 404', async () => {
   const env = await boot();
   const res = await fetch(`${env.base}/favicon.ico`);

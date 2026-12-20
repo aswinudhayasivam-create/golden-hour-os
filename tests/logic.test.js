@@ -191,6 +191,27 @@ test('ETA ceiling: a CRITICAL patient is not routed past 45 minutes without a hu
   assert.equal(r3.blocked, false, '50 minutes is inside the SERIOUS ceiling');
 });
 
+test('unverified capability fails the CRITICAL gate and never claims absence', () => {
+  const tri = L.computeTriage({ eye: 3, verbal: 1, motor: 2, severeBleeding: true }); // CRITICAL
+  const unverified = hospital({ id: 'unverified', ct: 'unverified', etaMinutes: 20 });
+  const r = L.evaluateRouting([unverified], tri, 'O+', now);
+
+  assert.equal(r.blocked, true, 'we cannot vouch for the CT, so it does not pass a CRITICAL gate');
+  const row = r.evaluated[0];
+  assert.equal(row.ctState, 'unverified');
+  assert.equal(row.gate, 'fail');
+  assert.match(row.gateReason, /unverified/i);
+  assert.equal(/no CT/i.test(row.gateReason), false, 'unverified must never read as absent');
+  assert.equal(typeof row.score, 'number', 'it still carries a score');
+  assert.ok(r.overrideOptions.some((o) => o.hospitalId === 'unverified'), 'a dispatcher can still choose it');
+
+  const confirmed = L.evaluateRouting([hospital({ id: 'confirmed', ct: 'yes', etaMinutes: 20 })], tri, 'O+', now);
+  assert.equal(confirmed.blocked, false, 'a confirmed CT passes the same gate');
+
+  const absent = L.evaluateRouting([hospital({ id: 'absent', ct: 'no', etaMinutes: 20 })], tri, 'O+', now);
+  assert.match(absent.evaluated[0].gateReason, /no CT/);
+});
+
 test('ATMIST is derived from triage, never hard-coded', () => {
   const tri = L.computeTriage({ eye: 3, verbal: 1, motor: 2, severeBleeding: true, noHelmetOrSeatbelt: true });
   const atmist = L.buildAtmist({
