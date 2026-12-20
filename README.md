@@ -172,6 +172,10 @@ creation; a production feed would carry an absolute confirmation timestamp.
   line record the request, or record honestly that no unit was free. That unit is not
   separately routed: it has no destination and no ATMIST of its own. It is a request
   for another unit to the same scene, not a parallel incident.
+- The scoring formula has no ETA ceiling: ETA enters only as a penalty (times 2.5 for
+ CRITICAL, times 1.5 otherwise), so a CRITICAL patient can be routed past a nearer
+ facility that could stabilise them to a distant one that passes the gate. That
+ trade-off is a known limitation, not a solved case.
 
 ## Contract
 
