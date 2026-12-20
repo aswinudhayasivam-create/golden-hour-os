@@ -4,7 +4,7 @@
 const path = require('node:path');
 const express = require('express');
 const cors = require('cors');
-const { openDb, reset: resetDb, ensureSeed, SEED_HOSPITAL_META, DEMO_FRESHNESS } = require('./db');
+const { openDb, reset: resetDb, ensureSeed, SEED_HOSPITALS, SEED_HOSPITAL_META, DEMO_FRESHNESS } = require('./db');
 const L = require('./logic');
 const { hashPassword, verifyPassword, signToken, verifyToken } = require('./auth');
 
@@ -696,7 +696,7 @@ function createApp(opts = {}) {
     }
     db.prepare("UPDATE pre_alerts SET status = 'acknowledged' WHERE id = ?").run(active.id);
     db.prepare("UPDATE incidents SET status = 'acknowledged' WHERE id = ?").run(inc.id);
-    audit('hospital', 'pre-alert/ack', `${id} acknowledged the ATMIST pre-alert for ${inc.id}`);
+    audit('hospital', 'pre-alert/ack', `${(SEED_HOSPITALS.find((h) => h.id === id) || {}).name || id} acknowledged the ATMIST pre-alert for ${inc.id}`);
     res.json(buildSnapshot('hospital', { hospitalId: id, stripOtherHospitals: req.auth.via === 'jwt' }));
   });
 
