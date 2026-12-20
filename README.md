@@ -124,6 +124,10 @@ Passwords live here only; change them before any real deployment. With
 `ALLOW_DEMO_ROLE_HEADER=true` the page's `X-Role` header is accepted so the no-login
 demo works; set it to `false` and unauthenticated staff calls return 403.
 
+## Demo status on the deployed instance
+
+The deployed demo runs on seeded capability data, and every capability row carries a confirmation timestamp. The router excludes any hospital whose data is more than six hours old, by design. A demo instance left running overnight will therefore show the router as BLOCKED with an empty table rather than a selected hospital: that is the freshness rule doing its job, not a fault. To bring the routing table back, re-confirm each hospital's capability in the Hospital console (any edit resets that row's freshness), or restart the instance so the seed is stamped again.
+
 ## What is real and what is simulated
 
 Real: the service, the SQLite database, the triage maths, the router, the ATMIST
