@@ -1,0 +1,20 @@
+{
+  "name": "golden-hour-os-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Golden Hour OS frontend source. Builds into ../public/team, which the Node service serves at /.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "vite": "^7.0.0"
+  }
+}
