@@ -283,7 +283,7 @@ function createApp(opts = {}) {
       simulation: {
         clockScale: DEMO_CLOCK_SCALE,
         incident: 'synthetic demo incident',
-        capabilityData: 'seeded demo rows (no facility confirmed them)',
+        capabilityData: 'capability read from public records; no facility has confirmed it',
         alerts: 'simulated family SMS and volunteer alert',
         map: 'schematic, not geographic',
         metrics: 'measured in real seconds; the demo clock runs x' + DEMO_CLOCK_SCALE
