@@ -15,9 +15,9 @@ Theme 3, Emergency Care that Saves Crash Victims, Road Safety Innovation Challen
 Hackathon 2027, IIT Madras. Three delays cost lives after a crash: a bystander who does
 not know what to report, an ambulance routed to the nearest hospital rather than one
 that can treat the injury, and a receiving team that learns the condition when the
-doors open. MoRTH reports 5,03,945 road accidents and 1,84,769 deaths in India in 2025,
-a severity of 36.7 deaths per 100 accidents. Tamil Nadu recorded 71,221 accidents and
-18,503 deaths, the highest accident count of any State for the fifth year running.
+doors open. MoRTH reports 4,87,707 road accidents and 1,77,175 deaths in India in 2024,
+a severity of 36.3 deaths per 100 accidents. Tamil Nadu recorded 67,526 accidents and
+18,449 deaths, the highest accident count of any State for the sixth year running.
 
 ## What it does and who uses it
 
