@@ -57,6 +57,14 @@ escalated; on the deadline the supervisor alarm fires and the nearest fresh hosp
 taken as a labelled stabilise-then-transfer default. Every transition lands in the
 audit log with a timestamp.
 
+## Replay results
+
+Replaying the app's two fixture scenarios under a distance-only rule instead of the
+capability gate, both send the patient to City General: nearest, and with neither a
+trauma surgeon nor a CT. The gate sends the first case to Arogya instead, 12 minutes
+out, with both. Two of two replays misroute under distance alone. This is a replay on
+the seeded capability data, not a field measurement.
+
 ## Demo and pitch links
 
 - Repository (source of this README): https://github.com/aswinudhayasivam-create/golden-hour-os
