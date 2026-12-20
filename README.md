@@ -94,6 +94,25 @@ neither a trauma surgeon nor a CT. The gate's detour past the nearest facility h
 of 22.3 minutes and a maximum of 74.7. If District's row were fresh the gate would agree
 with the nearest facility at 44 points and the median detour would fall to 20.3 minutes.
 
+**What the routing saves.** Where the gate sends the patient somewhere other than the
+nearest hospital, what is that worth? Modelled on the same OSRM times: at each point, the
+nearest hospital first and a transfer from there to the gate hospital, against going
+straight to the gate hospital. Every leg is a real OSRM road time, including the four
+facility-to-facility legs. The handover wait at the first hospital is an assumption, so it
+is kept out of the figures rather than folded into them, and it enters linearly: each
+minute of wait adds a minute to the nearest-then-transfer arm. At zero wait our routing
+reaches definitive treatment sooner at all 120 points and later at none, by a median of
+3.7 minutes over all points and 13.4 minutes over the 76 where the nearest hospital has
+neither a surgeon nor a CT, with a maximum of 46.5. A 15 minute handover makes those
+medians 18.7 and 28.4. Where the nearest hospital could actually treat, the 44 western
+points nearest District Govt, the difference is under four minutes, so the saving sits
+where the nearest hospital cannot treat the injury.
+
+This models the routing rule, not the clinical outcome. It gives the nearest-then-transfer
+arm the benefit of the doubt: it charges only the road legs plus the stated wait, and
+nothing for a hospital without a surgeon or a CT failing to stabilise the patient, which is
+the harm the minutes do not capture.
+
 Read this with two caveats. The capability fields are still the seed's: only the travel
 times are real, and they are free-flow OSRM times with no traffic model. And the corridor
 run is what exposes the missing ETA ceiling in Known limits: at the Chennai end the gate
@@ -105,6 +124,7 @@ Reproduce:
 node scripts/sample_crash_points.js   # 120 points -> data/crash_points.csv
 node scripts/osrm_matrix.js           # OSRM durations -> data/osrm_duration_matrix.csv
 node scripts/analyze_corridor.js      # nearest vs gate -> data/corridor_gate_comparison.csv
+node scripts/transfer_arm.js          # nearest-then-transfer vs direct -> data/corridor_transfer_arm.csv
 ```
 
 ## Demo and pitch links
