@@ -68,7 +68,9 @@ function createApp(opts = {}) {
       // Three-state strings, passed through as they are stored.
       traumaSurgeon: r.trauma_surgeon, ct: r.ct,
       icuBeds: r.icu_beds, ventilators: r.ventilators,
-      lastConfirmedAt: r.last_confirmed_at, lastConfirmedBy: r.last_confirmed_by,
+      lastConfirmedAt: r.last_confirmed_at,
+      // The seed's own basis is not a person: say so in words that fit a sentence.
+      lastConfirmedBy: r.last_confirmed_by === DEMO_FRESHNESS ? 'the demo setup, not a facility confirmation' : r.last_confirmed_by,
       bloodStock: Object.fromEntries(L.BLOOD_GROUPS.map((g) => [g, (stock[r.id] && stock[r.id][g]) || 0])),
       // Provenance a judge can read on the row: where the capability came from, whether the
       // value is evidence or a run assumption, and whether blood stock was published at all.
@@ -662,7 +664,11 @@ function createApp(opts = {}) {
           .run(id, group, clamped);
       }
     }
-    const confirmedBy = String(body.confirmedBy || `${req.auth.role === 'hospital' ? 'Hospital staff' : 'Admin'} (${req.auth.via === 'jwt' ? 'signed in' : 'demo'})`);
+    // Nobody at a hospital confirmed a demo save. A signed-in staff member is a real save;
+    // anything else is the demo console writing a value, and says so.
+    const confirmedBy = String(body.confirmedBy || (req.auth.via === 'jwt'
+      ? `${req.auth.role === 'hospital' ? 'Hospital staff' : 'Admin'} (signed in)`
+      : `a demo save from the ${req.auth.role} console, not a facility confirmation`));
     db.prepare('UPDATE hospital_capability SET trauma_surgeon = ?, ct = ?, icu_beds = ?, ventilators = ?, last_confirmed_at = ?, last_confirmed_by = ? WHERE hospital_id = ?')
       .run(next.traumaSurgeon, next.ct, next.icuBeds, next.ventilators, Date.now(), confirmedBy, id);
     audit(req.auth.role, 'hospitals/capability', `${hospital.name}: surgeon ${next.traumaSurgeon}, CT ${next.ct}, ICU ${next.icuBeds}, vent ${next.ventilators}, freshness reset`);
