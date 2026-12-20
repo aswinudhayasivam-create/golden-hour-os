@@ -84,7 +84,7 @@ test('end-to-end demo chain: incident -> triage -> AMB-07 -> the one evidenced-c
   await env.close();
 });
 
-test('Section 5.3 scores reproduce exactly over the API on the sourced seed: 55 / 12.5 / -5 / -10', async () => {
+test('Section 5.3 scores reproduce exactly over the API on the sourced seed: 55 / 12.5 / -5 / 20', async () => {
   const env = await boot();
   await demoChain(env);
   const state = (await env.call('GET', '/state?role=dispatch', { role: 'dispatch' })).body;
@@ -92,21 +92,25 @@ test('Section 5.3 scores reproduce exactly over the API on the sourced seed: 55 
   assert.equal(byId.arogya.score, 55);
   assert.equal(byId.district.score, 12.5);
   assert.equal(byId.metro.score, -5);
-  assert.equal(byId.city.score, -10);
+  // Kalaignar's CT is evidenced (PWD Policy Note 2024-25), so it carries +30 it did not
+  // carry before; the surgeon row is still unverified, so the gate still fails and the
+  // destination does not move.
+  assert.equal(byId.city.score, 20);
   assert.equal(byId.city.gate, 'fail');
-  assert.match(byId.city.gateReason, /trauma surgeon unverified, CT unverified/);
+  assert.match(byId.city.gateReason, /trauma surgeon unverified/);
+  assert.equal(/CT unverified/.test(byId.city.gateReason), false, 'Kalaignar CT is evidenced, so the gate does not call it unverified');
   assert.equal(byId.metro.gate, 'fail');
   assert.match(byId.metro.gateReason, /CT unverified/);
   assert.equal(/no CT/i.test(byId.metro.gateReason), false, 'unverified is never reported as absent');
-  assert.match(byId.arogya.gateReason, /assumed for this run, not evidenced/, 'the one passing row says it passes on an assumption');
+  assert.match(byId.arogya.gateReason, /evidenced by public record/, 'the one passing row says its capability is evidenced');
   assert.match(byId.district.gateReason, /stale >6h/);
   // Ordinary auto-routed selection: the row says it is selected, and why it was eligible.
   assert.equal(byId.arogya.selected, true);
   assert.equal(byId.arogya.gatePass, true);
   assert.equal(byId.arogya.selectionKind, 'auto-routed');
-  assert.equal(byId.arogya.reason, 'SELECTED — eligible · Eligible - capability assumed for this run, not evidenced');
+  assert.equal(byId.arogya.reason, 'SELECTED — eligible · Eligible - capability evidenced by public record');
   assert.equal(byId.city.selected, false);
-  assert.equal(byId.city.reason, 'Hard gate FAIL: trauma surgeon unverified, CT unverified');
+  assert.equal(byId.city.reason, 'Hard gate FAIL: trauma surgeon unverified - no public confirmation');
   assert.equal(state.routing.overrideOptions.some((o) => o.hospitalId === 'district'), false,
     'the >6h stale hospital is not offered for override');
   await env.close();
