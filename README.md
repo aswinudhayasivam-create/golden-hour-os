@@ -111,6 +111,7 @@ node scripts/analyze_corridor.js      # nearest vs gate -> data/corridor_gate_co
 
 - Repository (source of this README): https://github.com/aswinudhayasivam-create/golden-hour-os
 - Live demo (Render, free tier: the first load after idle takes about 30 seconds): https://golden-hour-os-hywk.onrender.com
+  - On the Dispatch screen press **Replay** to load the worked scenario. The Hospital console and Admin views read that same incident, so open them after it; sign in with a demo login below if you want the JWT path instead of the demo header.
 - Demo video, 1:58: https://drive.google.com/file/d/1cPaESfddM3-2Cd_mG9bn8jZPn00XWLhN/view
 - Idea submission deck, PDF: https://drive.google.com/file/d/1ZqK2RxZuqT7qDwjlyob2B0YdkIOl24Tp/view
 - Pitch deck, PDF: https://drive.google.com/file/d/19c3TvUVDsN4xvhS5gZl_8PfMrlKQdgeo/view
