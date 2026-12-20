@@ -281,7 +281,7 @@ demo, because the first load takes roughly 30 seconds to wake.
 
 The seeded capability table is a specification fixture, not evidence: none of the four seed
 institutions is a real facility on this corridor, and the people named as confirmers are
-fixtures too. What replaces it is in `data/sources.csv` (21 sources), `data/capability_evidence.csv` (every field with a
+fixtures too. What replaces it is in `data/sources.csv` (25 sources), `data/capability_evidence.csv` (every field with a
 status and a source), `data/capability_sourced.csv` (the three real facilities on this
 stretch of NH-48) and `docs/capability-evidence.md`. Tamil Nadu publishes facility lists,
 bed strength, a facilities list for some hospitals and equipment sanctions. It does not
