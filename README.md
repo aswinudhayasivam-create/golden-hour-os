@@ -110,6 +110,7 @@ node scripts/analyze_corridor.js      # nearest vs gate -> data/corridor_gate_co
 ## Demo and pitch links
 
 - Repository (source of this README): https://github.com/aswinudhayasivam-create/golden-hour-os
+- Live demo (Render, free tier: the first load after idle takes about 30 seconds): https://golden-hour-os-hywk.onrender.com
 - Demo video, 1:58: https://drive.google.com/file/d/1cPaESfddM3-2Cd_mG9bn8jZPn00XWLhN/view
 - Idea submission deck, PDF: https://drive.google.com/file/d/1ZqK2RxZuqT7qDwjlyob2B0YdkIOl24Tp/view
 - Pitch deck, PDF: https://drive.google.com/file/d/19c3TvUVDsN4xvhS5gZl_8PfMrlKQdgeo/view
