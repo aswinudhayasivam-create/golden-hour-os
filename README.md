@@ -30,6 +30,12 @@ incident: bystander (no login), dispatcher (control room), hospital staff (bound
 facility), admin. It strengthens 112 and 108 and does not replace them; a human
 dispatcher can always override with a recorded reason.
 
+On novelty, stated plainly: CarediiumX Response is already in early access and puts the
+crew's condition, vitals and ETA on an ER dashboard with a named acknowledgement, and
+RESQ holds Indian patent application IN202641135387A (filed 12 Nov 2026) for matching
+specialised beds and locking admission. This build does not claim that pattern is new.
+What it adds is the dated, sourced capability record and the gate that decides from it.
+
 ## How it works
 
 One API, responses shaped per role on the server. React 18 front end, Node 22 and
@@ -54,7 +60,7 @@ audit log with a timestamp.
 ## Demo and pitch links
 
 - Repository (source of this README): https://github.com/aswinudhayasivam-create/golden-hour-os
-- Demo video, 1:57: https://drive.google.com/file/d/1cPaESfddM3-2Cd_mG9bn8jZPn00XWLhN/view
+- Demo video, 1:58: https://drive.google.com/file/d/1cPaESfddM3-2Cd_mG9bn8jZPn00XWLhN/view
 - Idea submission deck, PDF: https://drive.google.com/file/d/1ZqK2RxZuqT7qDwjlyob2B0YdkIOl24Tp/view
 - Pitch deck, PDF: https://drive.google.com/file/d/19c3TvUVDsN4xvhS5gZl_8PfMrlKQdgeo/view
 - Submission folder: https://drive.google.com/drive/folders/1bG2WqgYCFTl1R0blY0iaSEXisi3Jlthd
@@ -173,7 +179,7 @@ the deploy settings:
 | `ESCALATION_DEADLINE_MS` | `20000` (10 demo-minutes at the page's x30 clock) |
 | `DB_PATH` | `/tmp/golden-hour.db` |
 
-Steps: push this folder to `aswinudhayasivam-create/golden-hour-os-backend`, then in Render
+Steps: this folder is the repository `aswinudhayasivam-create/golden-hour-os`, so in Render
 choose **New → Blueprint** and pick that repo (or a Web Service with the settings above).
 Free tier has no persistent disk, so the SQLite file is rebuilt from the seed on every
 restart, and the service sleeps after about 15 minutes idle: open the URL once before a
