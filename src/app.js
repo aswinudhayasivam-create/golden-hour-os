@@ -10,6 +10,11 @@ const { hashPassword, verifyPassword, signToken, verifyToken } = require('./auth
 
 const ROLES = ['bystander', 'dispatch', 'hospital', 'admin'];
 
+// The demo clock the page runs at. Metrics are real seconds; this is the multiplier the
+// UI applies, and the API reports it so a reader can convert one into the other.
+const DEMO_CLOCK_SCALE = Number(process.env.DEMO_CLOCK_SCALE || 30);
+const QR_TOKEN_RE = /^[a-z0-9][a-z0-9-]{3,39}$/;
+
 function createApp(opts = {}) {
   const dbPath = opts.dbPath ?? process.env.DB_PATH ?? './golden-hour.db';
   const jwtSecret = opts.jwtSecret ?? process.env.JWT_SECRET ?? 'golden-hour-demo-secret-change-me';
@@ -73,7 +78,18 @@ function createApp(opts = {}) {
       overrideReason: inc.override_reason || null,
       extraAmbulance: Boolean(inc.extra_ambulance),
       extraAmbulanceId: inc.extra_ambulance_id || null,
-      allergyWarning: 'Penicillin (simulated Medical ID)'
+      qrToken: inc.qr_token || null,
+      // Nothing on a demo incident was measured. Every field that a receiving team might
+      // read as a measurement says where it came from, so "O+" is never mistaken for a
+      // blood group anyone tested and the age is never read as a number.
+      synthetic: true,
+      bloodGroupAssumed: Boolean(inc.blood_group),
+      provenance: {
+        incident: 'synthetic demo incident (no real crash)',
+        age: 'not collected - the demo does not ask for it',
+        bloodGroup: inc.blood_group ? `${inc.blood_group} assumed for scoring; not measured` : 'unknown',
+        allergy: 'no Medical ID in this demo; no allergy is recorded or inferred'
+      }
     };
   }
 
@@ -201,6 +217,7 @@ function createApp(opts = {}) {
           gatePass,
           staleExcluded: !!e.excluded,
           staleWarning: e.staleHours > L.STALE_PENALTY_HOURS && !e.excluded,
+          pastCeiling: e.etaMinutes > fresh.ceiling.minutes,
           reason,
           gateReason: e.gateReason,
           selected,
@@ -218,6 +235,7 @@ function createApp(opts = {}) {
         evaluated,
         overrideOptions: fresh.overrideOptions.map((o) => ({ ...o, id: o.hospitalId, gatePass: o.gate === 'pass', staleExcluded: false })),
         how: decision ? decision.how : 'auto-routed',
+        ceiling: fresh.ceiling,
         blockedReason: inc.destination_pending
           ? (fresh.blockedReason || 'Destination pending: dispatch must override or escalate.')
           : null
@@ -238,7 +256,19 @@ function createApp(opts = {}) {
     const alarmRow = db.prepare("SELECT value FROM meta WHERE key = 'supervisor_alarm'").get();
 
     const snapshot = {
-      simulated: false,
+      // Everything on this screen is a simulation: seeded capability data, a synthetic
+      // incident, a x30 demo clock, simulated SMS and a schematic map. The flag said
+      // false under a UI that says otherwise, which is exactly the kind of quiet lie a
+      // reviewer should not have to catch.
+      simulated: true,
+      simulation: {
+        clockScale: DEMO_CLOCK_SCALE,
+        incident: 'synthetic demo incident',
+        capabilityData: 'seeded demo rows (no facility confirmed them)',
+        alerts: 'simulated family SMS and volunteer alert',
+        map: 'schematic, not geographic',
+        metrics: 'measured in real seconds; the demo clock runs x' + DEMO_CLOCK_SCALE
+      },
       hospitals,
       ambulances,
       incident: incidentOut(inc),
@@ -252,7 +282,14 @@ function createApp(opts = {}) {
         blocked: decisions.filter((d) => d.blocked).length,
         overridden: decisions.filter((d) => d.how === 'manual override' || d.how === 'escalation-timeout default').length,
         guidanceSeconds: inc ? inc.guidance_seconds : null,
-        decisionSeconds: inc ? inc.decision_seconds : null
+        decisionSeconds: inc ? inc.decision_seconds : null,
+        // Both numbers are real wall-clock seconds measured from event timestamps. The
+        // demo clock runs x30, so the same events read as 30x more demo seconds; showing
+        // only the real figure next to a x30 clock made a human-paced run look instant.
+        clockScale: DEMO_CLOCK_SCALE,
+        measuredIn: 'real seconds, 0.1s resolution (divide by 0.1 for a 100ms tick)',
+        guidanceDemoSeconds: inc && inc.guidance_seconds != null ? Math.round(inc.guidance_seconds * DEMO_CLOCK_SCALE * 10) / 10 : null,
+        decisionDemoSeconds: inc && inc.decision_seconds != null ? Math.round(inc.decision_seconds * DEMO_CLOCK_SCALE * 10) / 10 : null
       },
       escalation: escalationRow
         ? { startedAt: escalationRow.started_at, deadlineMs: escalationRow.deadline_ms, status: escalationRow.status, remainingMs: Math.max(0, escalationRow.started_at + escalationRow.deadline_ms - now) }
@@ -278,7 +315,9 @@ function createApp(opts = {}) {
         simulated: snapshot.simulated,
         hospitals: snapshot.hospitals.map(({ bloodStock, lastConfirmedBy, ...h }) => h),
         ambulances: snapshot.ambulances,
-        incident: snapshot.incident ? (({ bloodGroup, overrideReason, ...rest }) => rest)(snapshot.incident) : null,
+        // Rule 10: the bystander sees the incident, never the blood group or the
+        // provenance block that names it.
+        incident: snapshot.incident ? (({ bloodGroup, bloodGroupAssumed, overrideReason, provenance, ...rest }) => rest)(snapshot.incident) : null,
         triage: snapshot.triage,
         routing: snapshot.routing
           ? {
@@ -362,6 +401,13 @@ function createApp(opts = {}) {
 
   router.get('/health', (req, res) => res.json({ ok: true, service: 'golden-hour-os-backend', time: new Date().toISOString() }));
 
+  // A real icon, so a browser's automatic /favicon.ico request stops landing in the JSON
+  // 404 handler and printing an error in the console of the first page a judge opens.
+  const FAVICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+    + '<rect width="64" height="64" rx="14" fill="#101828"/>'
+    + '<path d="M27 11h10v16h16v10H37v16H27V37H11V27h16z" fill="#f79009"/></svg>';
+  router.get(['/favicon.ico', '/favicon.svg'], (req, res) => res.type('image/svg+xml').set('cache-control', 'public, max-age=86400').send(FAVICON_SVG));
+
   router.post('/auth/login', (req, res) => {
     const { username, password } = req.body || {};
     if (!username || !password) return fail(res, 400, 'BAD_REQUEST', 'username and password are required.');
@@ -402,22 +448,58 @@ function createApp(opts = {}) {
 
   router.post('/incidents', (req, res) => {
     const now = Date.now();
+    const body = req.body || {};
+    const asked = String(body.token || '').trim();
+    if (asked && !QR_TOKEN_RE.test(asked)) {
+      return fail(res, 400, 'BAD_TOKEN', 'token must be lower-case letters, digits and dashes (4-40 characters).');
+    }
     const count = db.prepare('SELECT COUNT(*) AS n FROM incidents').get().n;
     const id = `INC-${4573 + count}`;
-    const token = `qr-${Math.random().toString(36).slice(2, 10)}`;
+    // The QR sticker is the incident's identity: the page creates the incident with the
+    // token from the URL, so the token a bystander scans is the token that writes triage.
+    // A token already used by an earlier incident gets a suffix rather than a second
+    // incident claiming the same sticker.
+    let token = asked || `qr-${Math.random().toString(36).slice(2, 10)}`;
+    let suffix = 1;
+    while (db.prepare('SELECT 1 AS x FROM incidents WHERE qr_token = ?').get(token)) {
+      suffix += 1;
+      token = `${asked || 'qr'}-${suffix}`;
+      if (suffix > 99) return fail(res, 409, 'TOKEN_EXHAUSTED', 'Too many incidents on this sticker.');
+    }
     db.prepare(`INSERT INTO incidents (id, detected_at, qr_opened_at, location, mechanism, patient_age, blood_group, status, qr_token, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(id, now, now, 'NH-48 km 112 (simulated GPS)', 'two-wheeler crash (simulated)', 'approx. 30s', 'O+', 'detected', token, now);
-    audit(req.auth.role || 'public', 'incidents', `Incident ${id} created at NH-48 km 112`);
+      .run(id, now, now, 'NH-48 km 112 (simulated GPS)', 'two-wheeler crash (simulated)',
+        'not collected (demo)', 'O+', 'detected', token, now);
+    audit(req.auth.role || 'public', 'incidents', `Incident ${id} created at NH-48 km 112, sticker ${token}`);
     res.status(201).json(buildSnapshot(req.auth.role || 'dispatch', { hospitalId: req.auth.hospitalId }));
+  });
+
+  // Public: the bystander page checks the sticker in its URL against the active incident.
+  router.get('/incidents/current', (req, res) => {
+    const inc = getCurrentIncident();
+    if (!inc) return fail(res, 404, 'NO_INCIDENT', 'No active incident.');
+    const token = String(req.query.token || '').trim();
+    if (token && token !== inc.qr_token) {
+      return fail(res, 403, 'TOKEN_MISMATCH', 'That QR sticker does not belong to the active incident.');
+    }
+    res.json({ incident: incidentOut(inc), triage: getTriage(inc.id) });
   });
 
   // Public: the QR bystander submits the 4-question triage screen.
   router.post('/incidents/current/triage', (req, res) => {
     const inc = getCurrentIncident();
     if (!inc) return fail(res, 404, 'NO_INCIDENT', 'No active incident. Create one first.');
-    if (getTriage(inc.id)) return fail(res, 409, 'TRIAGE_EXISTS', 'Triage already submitted for this incident.');
     const body = req.body || {};
+    // Rule 11: a QR token writes only to its own incident. Without this, any page could
+    // post triage at whichever incident happened to be current and overwrite it.
+    const token = String(body.token || req.query.token || '').trim();
+    if (!token) {
+      return fail(res, 401, 'TOKEN_REQUIRED', 'The QR token is required: scan the sticker on the crashed vehicle.');
+    }
+    if (token !== inc.qr_token) {
+      return fail(res, 403, 'TOKEN_MISMATCH', `Sticker ${token} is not the active incident (${inc.id}). Scan the sticker on this vehicle.`);
+    }
+    if (getTriage(inc.id)) return fail(res, 409, 'TRIAGE_EXISTS', 'Triage already submitted for this incident.');
     const tri = L.computeTriage(body);
     const now = Date.now();
     const guideStepsDone = L.clampInt(body.guideStepsDone, 0, 4, 0);

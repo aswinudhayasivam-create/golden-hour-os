@@ -6,6 +6,22 @@ const HOUR_MS = 3600 * 1000;
 const STALE_PENALTY_HOURS = 2;
 const STALE_EXCLUDE_HOURS = 6;
 
+// 5.2b ETA ceiling: a hard limit on the transport leg, not a preference.
+// Basis: the golden hour is the accepted window for definitive care after major trauma
+// (ATLS treats the first hour after injury as the decisive one). Scene time and hospital
+// handover come out of that hour, so a CRITICAL patient whose only eligible destination is
+// more than 45 minutes away by road cannot reach definitive care inside it. Past the
+// ceiling the router stops choosing and hands the decision to a human: the destination
+// stays PENDING, dispatch must override with a recorded reason (the override path already
+// requires one) or escalate, and the escalation default is the labelled
+// stabilise-then-transfer choice. SERIOUS and MINOR are not governed by the same hour, so
+// they get wider ceilings rather than none.
+const ETA_CEILING_MINUTES = { CRITICAL: 45, SERIOUS: 60, MINOR: 90 };
+
+function etaCeilingFor(severity) {
+  return ETA_CEILING_MINUTES[severity] == null ? ETA_CEILING_MINUTES.SERIOUS : ETA_CEILING_MINUTES[severity];
+}
+
 const CRITICAL = 'CRITICAL';
 const SERIOUS = 'SERIOUS';
 const MINOR = 'MINOR';
@@ -141,12 +157,22 @@ function scoreHospital(hospital, triage, bloodGroup, now) {
 }
 
 // 5.2 router: filter, then rank. Returns destination, blocked, evaluated and override options.
-function evaluateRouting(hospitals, triage, bloodGroup, now = Date.now()) {
+function evaluateRouting(hospitals, triage, bloodGroup, now = Date.now(), opts = {}) {
   const evaluated = hospitals.map((h) => scoreHospital(h, triage, bloodGroup, now));
   const eligible = evaluated.filter((e) => e.eligible);
   // Rank by score, then by the shorter ETA on a tie.
   eligible.sort((a, b) => (b.score - a.score) || (a.etaMinutes - b.etaMinutes));
-  const destination = eligible.length ? eligible[0] : null;
+  const best = eligible.length ? eligible[0] : null;
+  const nearestEligible = eligible.length
+    ? eligible.slice().sort((a, b) => (a.etaMinutes - b.etaMinutes) || (b.score - a.score))[0]
+    : null;
+
+  // Rule 1b: the ETA ceiling. A hospital past the ceiling is not a destination the router
+  // may pick on its own; the choice goes to a human with the reason on screen.
+  const ceilingMinutes = etaCeilingFor(triage.severity);
+  const ceilingApplies = opts.etaCeiling !== false;
+  const ceilingExceeded = Boolean(ceilingApplies && best && best.etaMinutes > ceilingMinutes);
+  const destination = best && !ceilingExceeded ? best : null;
 
   // Rule 6: the override list is every FRESH hospital, including gate-failing ones. >6h stale never appears.
   const overrideOptions = evaluated
@@ -164,9 +190,18 @@ function evaluateRouting(hospitals, triage, bloodGroup, now = Date.now()) {
   const blocked = !destination;
   let blockedReason = null;
   if (blocked) {
-    blockedReason = triage.severity === CRITICAL
-      ? 'No hospital passes the CRITICAL hard gate (trauma surgeon + CT) with data younger than 6h.'
-      : 'No hospital has capability data younger than 6h.';
+    if (ceilingExceeded) {
+      blockedReason = `ETA ceiling: the best eligible hospital (${best.name}) is ${best.etaMinutes} min away, `
+        + `over the ${ceilingMinutes}-minute ceiling for ${triage.severity}.`
+        + (nearestEligible && nearestEligible.hospitalId !== best.hospitalId
+          ? ` The nearest eligible hospital is ${nearestEligible.name} at ${nearestEligible.etaMinutes} min.`
+          : '')
+        + ' Stabilise-then-transfer needs a dispatcher override with a recorded reason, or escalation.';
+    } else if (triage.severity === CRITICAL) {
+      blockedReason = 'No hospital passes the CRITICAL hard gate (trauma surgeon + CT) with data younger than 6h.';
+    } else {
+      blockedReason = 'No hospital has capability data younger than 6h.';
+    }
   }
 
   return {
@@ -176,7 +211,18 @@ function evaluateRouting(hospitals, triage, bloodGroup, now = Date.now()) {
       : null,
     evaluated,
     overrideOptions,
-    blockedReason
+    blockedReason,
+    ceiling: {
+      minutes: ceilingMinutes,
+      applied: ceilingApplies,
+      exceeded: ceilingExceeded,
+      bestCandidate: best
+        ? { hospitalId: best.hospitalId, name: best.name, etaMinutes: best.etaMinutes, score: best.score, gate: best.gate }
+        : null,
+      nearestEligible: nearestEligible
+        ? { hospitalId: nearestEligible.hospitalId, name: nearestEligible.name, etaMinutes: nearestEligible.etaMinutes }
+        : null
+    }
   };
 }
 
@@ -205,13 +251,16 @@ function buildAtmist({ incident, triage, destination, etaMinutes, now = Date.now
   if (redFlags.includes('multiple patients')) injuries.push('Multiple patients at scene');
   if (injuries.length === 0) injuries.push('No red flag reported');
 
+  // T is only what the bystander actually ticked. The guide steps are self-reported
+  // checkboxes, so the card reports the count and nothing inferred from it: no
+  // "direct pressure applied" claim unless the bystander said so.
   const guideSteps = Number(incident.guideStepsDone || 0);
   const treatment = guideSteps > 0
-    ? `First-aid guide ${guideSteps}/4 steps completed; direct pressure on bleeding (bystander)`
-    : 'Not known (guide steps not reported)';
+    ? `Bystander ticked ${guideSteps} of 4 first-aid guide steps (self-reported)`
+    : 'Not reported (bystander ticked no guide steps)';
 
   return {
-    A_age: incident.patientAge || 'Not known',
+    A_age: incident.patientAge || 'Not reported',
     T_timeOfInjury: incident.detectedAt ? formatTimeIST(incident.detectedAt) : 'Not known',
     M_mechanism: incident.mechanism || 'Not known',
     I_injuries: injuries.join('; '),
@@ -221,14 +270,26 @@ function buildAtmist({ incident, triage, destination, etaMinutes, now = Date.now
     T_treatment: treatment,
     destination: destination ? destination.name : 'PENDING',
     etaMinutes: etaMinutes == null ? null : etaMinutes,
-    bloodGroup: incident.bloodGroup || 'Not known',
-    allergyWarning: incident.allergyWarning || 'None recorded'
+    bloodGroup: incident.bloodGroup
+      ? `${incident.bloodGroup} (assumed for this demo, not measured)`
+      : 'Not known',
+    allergyWarning: 'None recorded (this demo has no Medical ID)',
+    // Every field above that is not a measurement says so here, so a receiving team
+    // reading the card cannot mistake a seeded or assumed value for a reported one.
+    provenance: {
+      incident: 'synthetic demo incident',
+      age: 'not collected',
+      bloodGroup: incident.bloodGroup ? 'assumed, not measured' : 'unknown',
+      allergy: 'no source (no Medical ID in this demo)',
+      treatment: 'bystander self-report',
+      times: 'demo clock, x30'
+    }
   };
 }
 
 module.exports = {
   CRITICAL, SERIOUS, MINOR, BLOOD_GROUPS,
-  STALE_PENALTY_HOURS, STALE_EXCLUDE_HOURS,
+  STALE_PENALTY_HOURS, STALE_EXCLUDE_HOURS, ETA_CEILING_MINUTES, etaCeilingFor,
   computeTriage, bandFor, scoreHospital, evaluateRouting, nearestFresh,
   staleHoursAt, buildAtmist, formatTimeIST, clampInt
 };

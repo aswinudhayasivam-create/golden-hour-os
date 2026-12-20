@@ -6,15 +6,19 @@ const { hashPassword } = require('./auth');
 
 const HOUR = 3600 * 1000;
 
-// Seed data, Section 13 of the master spec, exactly as given.
+// Seed data, Section 13 of the master spec. The four facilities, their capability
+// rows and their blood stock are synthetic demo rows, not surveyed facility data: no
+// real hospital confirmed them. confirmedBy says so on every row, so a reader of the
+// capability board or the routing table cannot mistake the freshness timestamp for a
+// report a real facility made.
 const SEED_HOSPITALS = [
-  { id: 'city', name: 'City General Hospital', etaMinutes: 5, x: 22, y: 30, traumaSurgeon: 0, ct: 0, icuBeds: 2, ventilators: 1, ageHours: 0.4, confirmedBy: 'Nurse Priya',
+  { id: 'city', name: 'City General Hospital', etaMinutes: 5, x: 22, y: 30, traumaSurgeon: 0, ct: 0, icuBeds: 2, ventilators: 1, ageHours: 0.4, confirmedBy: 'demo seed (synthetic)',
     bloodStock: { 'O+': 2, 'O-': 0, 'A+': 1, 'A-': 0, 'B+': 1, 'B-': 0, 'AB+': 0, 'AB-': 0 } },
-  { id: 'metro', name: 'Metro Multispeciality', etaMinutes: 8, x: 68, y: 24, traumaSurgeon: 1, ct: 0, icuBeds: 4, ventilators: 3, ageHours: 1.0, confirmedBy: 'Dr. Rao',
+  { id: 'metro', name: 'Metro Multispeciality', etaMinutes: 8, x: 68, y: 24, traumaSurgeon: 1, ct: 0, icuBeds: 4, ventilators: 3, ageHours: 1.0, confirmedBy: 'demo seed (synthetic)',
     bloodStock: { 'O+': 4, 'O-': 1, 'A+': 3, 'A-': 0, 'B+': 2, 'B-': 0, 'AB+': 1, 'AB-': 0 } },
-  { id: 'arogya', name: 'Arogya Trauma Centre', etaMinutes: 12, x: 80, y: 72, traumaSurgeon: 1, ct: 1, icuBeds: 3, ventilators: 4, ageHours: 0.2, confirmedBy: 'Dr. Meena',
+  { id: 'arogya', name: 'Arogya Trauma Centre', etaMinutes: 12, x: 80, y: 72, traumaSurgeon: 1, ct: 1, icuBeds: 3, ventilators: 4, ageHours: 0.2, confirmedBy: 'demo seed (synthetic)',
     bloodStock: { 'O+': 6, 'O-': 2, 'A+': 4, 'A-': 1, 'B+': 3, 'B-': 1, 'AB+': 1, 'AB-': 0 } },
-  { id: 'district', name: 'District Govt Hospital', etaMinutes: 15, x: 35, y: 82, traumaSurgeon: 1, ct: 1, icuBeds: 5, ventilators: 2, ageHours: 7.5, confirmedBy: 'Staff Kumar',
+  { id: 'district', name: 'District Govt Hospital', etaMinutes: 15, x: 35, y: 82, traumaSurgeon: 1, ct: 1, icuBeds: 5, ventilators: 2, ageHours: 7.5, confirmedBy: 'demo seed (synthetic)',
     bloodStock: { 'O+': 8, 'O-': 3, 'A+': 5, 'A-': 1, 'B+': 4, 'B-': 1, 'AB+': 2, 'AB-': 1 } }
 ];
 
@@ -39,7 +43,26 @@ function openDb(dbPath) {
   db.exec('PRAGMA foreign_keys = ON;');
   const schema = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
   db.exec(schema);
+  // Additive migration: a persisted database created before the extra-ambulance
+  // columns existed still gets them, without losing its rows. This used to sit
+  // outside openDb where `db` was undefined, so the try/catch swallowed a
+  // ReferenceError and the migration never ran on a real file.
+  for (const ddl of [
+    'ALTER TABLE incidents ADD COLUMN extra_ambulance INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE incidents ADD COLUMN extra_ambulance_id TEXT'
+  ]) {
+    try { db.exec(ddl); } catch { /* column already there */ }
+  }
   return db;
+}
+
+// Demo passwords are published in the README, so one scrypt hash per account is
+// computed once and reused. That keeps a fresh per-visitor demo session cheap to
+// seed; there is no secret here to protect beyond a documented demo login.
+const DEMO_HASH_CACHE = new Map();
+function demoHash(password) {
+  if (!DEMO_HASH_CACHE.has(password)) DEMO_HASH_CACHE.set(password, hashPassword(password));
+  return DEMO_HASH_CACHE.get(password);
 }
 
 function seed(db, now = Date.now()) {
@@ -58,7 +81,7 @@ function seed(db, now = Date.now()) {
     for (const [group, units] of Object.entries(h.bloodStock)) insertBlood.run(h.id, group, units);
   }
   for (const a of SEED_AMBULANCES) insertAmb.run(a.id, a.etaMinutes, a.status, a.x, a.y);
-  for (const u of SEED_USERS) insertUser.run(u.id, u.username, hashPassword(u.password), u.role, u.hospitalId);
+  for (const u of SEED_USERS) insertUser.run(u.id, u.username, demoHash(u.password), u.role, u.hospitalId);
   insertMeta.run('supervisor_alarm', '0');
   insertMeta.run('seeded_at', String(now));
 }
@@ -75,14 +98,5 @@ function ensureSeed(db) {
   const row = db.prepare('SELECT COUNT(*) AS n FROM hospitals').get();
   if (!row || row.n === 0) seed(db);
 }
-
-  // Additive migration: a persisted database created before the extra-ambulance
-  // columns existed still gets them, without losing its rows.
-  for (const ddl of [
-    'ALTER TABLE incidents ADD COLUMN extra_ambulance INTEGER NOT NULL DEFAULT 0',
-    'ALTER TABLE incidents ADD COLUMN extra_ambulance_id TEXT'
-  ]) {
-    try { db.exec(ddl); } catch { /* column already there */ }
-  }
 
 module.exports = { openDb, seed, reset, ensureSeed, SEED_HOSPITALS, SEED_AMBULANCES, SEED_USERS };
