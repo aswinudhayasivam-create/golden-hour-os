@@ -1,3 +1,5 @@
+**Live demo: https://golden-hour-os-hywk.onrender.com** — press **Replay** on the Dispatch screen first; the app opens on an empty Dispatch screen, and the Hospital console and Admin views read the incident Replay loads.
+
 # Golden Hour OS — backend (and the page it serves)
 
 Scan. Guide. Route. Save. Emergency care that saves crash victims.
