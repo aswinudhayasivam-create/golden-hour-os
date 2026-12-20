@@ -18,8 +18,10 @@ CREATE TABLE IF NOT EXISTS hospitals (
 
 CREATE TABLE IF NOT EXISTS hospital_capability (
   hospital_id       TEXT PRIMARY KEY REFERENCES hospitals(id),
-  trauma_surgeon    INTEGER NOT NULL DEFAULT 0,
-  ct                INTEGER NOT NULL DEFAULT 0,
+  -- Capability is three-state, never a boolean: 'yes', 'no' or 'unverified'.
+  -- 'unverified' means no public confirmation was found either way, which is not 'no'.
+  trauma_surgeon    TEXT NOT NULL DEFAULT 'unverified' CHECK (trauma_surgeon IN ('yes','no','unverified')),
+  ct                TEXT NOT NULL DEFAULT 'unverified' CHECK (ct IN ('yes','no','unverified')),
   icu_beds          INTEGER NOT NULL DEFAULT 0,
   ventilators       INTEGER NOT NULL DEFAULT 0,
   last_confirmed_at INTEGER NOT NULL,
