@@ -277,6 +277,57 @@ Free tier has no persistent disk, so the SQLite file is rebuilt from the seed on
 restart, and the service sleeps after about 15 minutes idle: open the URL once before a
 demo, because the first load takes roughly 30 seconds to wake.
 
+## Evidence, weights and the real corridor (21 December 2026)
+
+The seeded capability table is a specification fixture, not evidence: none of the four seed
+institutions is a real facility on this corridor, and the people named as confirmers are
+fixtures too. What replaces it is in `data/sources.csv` (21 sources), `data/capability_evidence.csv` (every field with a
+status and a source), `data/capability_sourced.csv` (the three real facilities on this
+stretch of NH-48) and `docs/capability-evidence.md`. Tamil Nadu publishes facility lists,
+bed strength, a facilities list for some hospitals and equipment sanctions. It does not
+publish in-house surgical cover, ICU or ventilator counts, blood stock or confirmation
+timestamps for any hospital on this corridor, which is why some fields are marked as
+assumptions with a named verifier rather than filled in.
+
+**The corridor run on real facilities.** `scripts/corridor_real.js` reruns the 120 crash
+points against the three general hospitals the DMRHS district lists place on this stretch:
+Kalaignar Centenary Super Speciality Hospital at Guindy, Government Hospital Sriperumbudur,
+and Government Head Quarters Hospital Walajah (`data/corridor_facilities_real.csv`). Real
+OSRM road times, same points, sourced capability. The result: at 59 of 120 points the nearest
+hospital's record evidences neither a trauma surgeon nor a CT, the 49 km from chainage 14.9
+to 64.3 nearest the Sriperumbudur taluk hospital; the gate diverts those 59 a median 20.5
+minutes further, maximum 36.8. Sriperumbudur itself is no longer a bare taluk hospital: a
+50-bed critical care block with accident wards, an emergency operating theatre, a laboratory
+and a blood storage room opened there on 18 November 2026. The block does not evidence a CT
+either way, and neither does any other public source. If the
+CT sanctioned in December 2024 is installed and staffed, only 3 points still divert, median
+2.9 minutes. The corridor section above is the earlier run on seeded capability and is kept
+for comparison.
+
+**Weights.** `docs/scoring-weights.md` gives each weight a basis, marks the ones that remain
+a judgement, and reports `scripts/weight_sensitivity.js`: the gate never picks a hospital
+without a surgeon and a CT across 240,000 evaluations, but the choice between the two
+gate-passing hospitals moves with the blood term and the ETA multiplier, the two least
+sourced numbers in the model. The current weights also send the ambulance 8.6 minutes
+further than the alternative at four corridor points, on the strength of a blood stock
+figure nobody publishes.
+
+**Counterfactual, extended.** `scripts/transfer_arm_v2.js` adds the ambulance-to-scene leg
+(9.48 minutes, the 108 average response time to a road traffic accident in Tamil Nadu) and
+bounds traffic with three multipliers instead of claiming traffic-aware times: free flow,
+1.25, and Chennai's 2025 average congestion of 58.6 per cent as an upper bound. The handover
+wait stays out of the totals and is shown as a table.
+
+Reproduce:
+
+```bash
+node scripts/corridor_real.js        # real facilities -> data/osrm_matrix_real.csv, data/corridor_gate_real.csv
+node scripts/transfer_arm_v2.js      # scene leg and traffic bands -> data/corridor_transfer_arm_v2.csv
+node scripts/weight_sensitivity.js   # weight sensitivity -> data/weight_sensitivity.csv
+```
+
+`docs/deck-changes.md` lists every slide figure this changes.
+
 ## Scalability and cost
 
 What runs today, and what it would take to run one corridor.
