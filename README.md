@@ -276,3 +276,30 @@ choose **New → Blueprint** and pick that repo (or a Web Service with the setti
 Free tier has no persistent disk, so the SQLite file is rebuilt from the seed on every
 restart, and the service sleeps after about 15 minutes idle: open the URL once before a
 demo, because the first load takes roughly 30 seconds to wake.
+
+## Scalability and cost
+
+What runs today, and what it would take to run one corridor.
+
+- **One service, no managed database.** Node 22 serves the API and the built frontend from the same origin. State is SQLite via `node:sqlite`, rebuilt from the seed on restart, so the demo costs nothing to host on Render's free tier; the only price is a ~30 s cold start after 15 minutes idle.
+- **Demo state is per visitor, not shared.** Each visitor gets a cookie and its own in-memory database (`src/sessions.js`), seeded on first request, reset after 20 minutes idle, evicted after 60, capped at 150 sessions. That is a demo affordance, not a scaling claim: it exists so one judge's incident is never another judge's.
+- **Per crash the request path makes no external calls.** Triage insert, router arithmetic over four facility rows, pre-alert write: all synchronous, all in the same process. The Admin metrics report those durations in real seconds at 0.1 s resolution, which is why a scripted replay shows 0.0 s.
+- **The schema is written to move.** `schema.sql` maps epoch-ms to `timestamptz`, 0/1 to `boolean` and JSON text to `jsonb` by design, so Postgres plus stateless replicas behind a load balancer is a configuration change and a session store, not a rewrite.
+- **The one per-event cost at pilot scale is messaging.** Family SMS and volunteer alerts are simulated today; a real gateway is charged per message. Routing, pre-alert and capability freshness are compute this service already does.
+- **Freshness is the scaling lever.** Hospitals push their own capability through `PATCH /hospitals/:id/capability`, which resets the row's freshness and re-runs the router at once. A corridor pilot adds hospital terminals, not engineers.
+
+## Capability is three-state
+
+`trauma_surgeon` and `ct` are stored as `yes`, `no` or `unverified`. Unverified means no public confirmation was found either way, which is not the same as `no`: a notice that does not list a scanner does not say the hospital lacks one. A CRITICAL patient does not pass a hard gate on an unverified capability - we cannot vouch for the one thing the injury needs - but the reason text always says "unverified", the facility stays in the router table with its score, and a dispatcher can still override with a recorded reason. That is the product's own thesis: act on what you can vouch for, and say what you cannot.
+
+## Frontend source
+
+`frontend/` is the app: Vite + React 19, built into `public/team`, which the service serves at `/`. The app module there was recovered from the team's shipped minified bundle (jsx calls back as JSX, components named) and is now maintained by hand.
+
+```bash
+cd frontend
+npm install
+npm run build     # writes ../public/team
+```
+
+The API client lives in the same module: every staff call sends the demo role header or a JWT, the bystander triage post carries the QR sticker token, and the Admin screen can switch to a local mock adapter for offline demos.
