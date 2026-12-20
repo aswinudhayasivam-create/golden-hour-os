@@ -1,0 +1,30 @@
+facility_id,facility_name,field,value,status,source_ids,note,verify_by
+city,Kalaignar Centenary Super Speciality Hospital Guindy,beds,1000,sourced,S7;S8,"1,000 beds, opened 15 June 2023",DMRHS or DME facility return
+city,Kalaignar Centenary Super Speciality Hospital Guindy,operating_theatres,15,sourced,S8,15 operating theatres,departmental return
+city,Kalaignar Centenary Super Speciality Hospital Guindy,icu_beds,50,sourced,S7,50 modern ICU beds reported at the first anniversary,ICU census
+city,Kalaignar Centenary Super Speciality Hospital Guindy,trauma_surgeon,unverified,unverified,,Super-specialty hospital with a neurosurgery department and 24-hour emergency care; no duty roster published,casualty duty roster
+city,Kalaignar Centenary Super Speciality Hospital Guindy,ct,unverified,unverified,,Neurosurgery department has tendered for an intraoperative CT; no equipment list published,radiology equipment list
+city,Kalaignar Centenary Super Speciality Hospital Guindy,blood_bank,unknown,not_published,,No public statement of a blood bank or of stock by group,blood bank stock register
+city,Kalaignar Centenary Super Speciality Hospital Guindy,ventilators,unknown,not_published,,Not published,ICU equipment return
+district,Government Head Quarters Hospital Walajah,beds,330,sourced,S1,Finalised bed strength 330,DMRHS return
+district,Government Head Quarters Hospital Walajah,ct,yes,sourced,S1,CT scan listed in the DMRHS facilities list for the hospital,site visit
+district,Government Head Quarters Hospital Walajah,blood_bank,yes,sourced,S1,Blood bank listed in the DMRHS facilities list,stock register
+district,Government Head Quarters Hospital Walajah,ventilators,yes,sourced,S1,Ventilator listed in the DMRHS facilities list,ICU equipment return
+district,Government Head Quarters Hospital Walajah,full_lab,yes,sourced,S1,Full-fledged lab listed,site visit
+district,Government Head Quarters Hospital Walajah,ambulance_108,yes,sourced,S1,108 ambulance listed,site visit
+district,Government Head Quarters Hospital Walajah,trauma_designation,GOI-funded DMS trauma care list,sourced,S6,Listed in the TAEI manual among hospitals funded for trauma care under the Government of India scheme,copy of the sanction
+district,Government Head Quarters Hospital Walajah,trauma_surgeon,unverified,unverified,S6,Designation implies surgical cover; no duty roster published,casualty duty roster
+district,Government Head Quarters Hospital Walajah,icu_beds,unknown,assumption,,Not published; presence assumed for a 330-bed head quarters hospital,ICU census
+metro,Government Hospital Sriperumbudur,beds,53,sourced,S4;S5,53 beds in the state finalised bed strength list and the December 2024 press release,DMRHS return
+metro,Government Hospital Sriperumbudur,accident_and_emergency_block,yes,sourced,S5,Accident and Emergency Block listed among the hospital blocks,site visit
+metro,Government Hospital Sriperumbudur,critical_care_block,50 beds,sourced,S20;S21,"PM-ABHIM critical care block, Rs 23.75 crore (Rs 20 crore building, Rs 3.75 crore equipment), inaugurated 18 November 2026",DIPR press release 1081
+metro,Government Hospital Sriperumbudur,icu_beds,50,sourced,S20,"50-bed intensive care building, with ICU on the first and second floors",ICU census
+metro,Government Hospital Sriperumbudur,accident_wards,18 and 9 beds,sourced,S20,An 18-bed accident ward on the ground floor and a 9-bed accident ward on the first floor,casualty register
+metro,Government Hospital Sriperumbudur,emergency_operation_theatre,yes,sourced,S20,Emergency operation theatre in the new block,OT register
+metro,Government Hospital Sriperumbudur,laboratory,yes,sourced,S20,Laboratory in the new block,site visit
+metro,Government Hospital Sriperumbudur,blood_storage_room,yes,sourced,S20,Blood storage room in the new block; not described as a licensed blood bank,blood bank licensing record
+metro,Government Hospital Sriperumbudur,dialysis,7 beds,sourced,S20,7-bed dialysis unit,site visit
+metro,Government Hospital Sriperumbudur,ct,unverified,unverified,S5;S20,"CT included in the December 2024 sanction (S5). The November 2026 critical care block lists digital X-ray and USG but not CT (S20). No public source evidences either an installed scanner or its absence: unverified, not absent",hospital or district health officer equipment return
+metro,Government Hospital Sriperumbudur,trauma_surgeon,unverified,unverified,,"No public source evidences surgical cover or its absence; the new block adds an emergency operation theatre but no staffing statement. Unverified, not absent",casualty duty roster
+metro,Government Hospital Sriperumbudur,ventilators,unknown,not_published,,"Equipment list in the press coverage names USG, digital X-ray and dialysis, not ventilator counts",ICU equipment return
+metro,Government Hospital Sriperumbudur,blood_bank,unverified,unverified,S20,A blood storage room is published (S20); whether it is a licensed blood bank is not published. Unverified,blood bank licensing record
