@@ -175,7 +175,7 @@ test('the snapshot tells the truth about being simulated, and the metrics say wh
   const state = (await env.call('GET', '/state?role=admin', { role: 'admin' })).body;
   assert.equal(state.simulated, true, 'the flag matches the UI: everything here is simulated');
   assert.equal(state.simulation.clockScale, 30);
-  assert.match(state.simulation.capabilityData, /seeded/);
+  assert.match(state.simulation.capabilityData, /no facility has confirmed/, 'the capability rows say plainly that no facility confirmed them');
   assert.equal(state.metrics.clockScale, 30);
   assert.match(state.metrics.measuredIn, /real seconds/);
   assert.equal(typeof state.metrics.guidanceDemoSeconds, 'number');
