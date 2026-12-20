@@ -41,8 +41,10 @@ async function boot(opts = {}) {
 async function demoChain(env, { eye = 3, verbal = 1, motor = 2, severeBleeding = true, noHelmetOrSeatbelt = false } = {}) {
   const created = await env.call('POST', '/incidents');
   assert.equal(created.status, 201);
+  const token = created.body.incident.qrToken;
+  assert.match(token, /^[a-z0-9][a-z0-9-]{3,39}$/, 'the incident carries the sticker token');
   const triaged = await env.call('POST', '/incidents/current/triage', {
-    body: { eye, verbal, motor, severeBleeding, breathingDifficulty: false, multiplePatients: false, noHelmetOrSeatbelt, guideStepsDone: 4 }
+    body: { token, eye, verbal, motor, severeBleeding, breathingDifficulty: false, multiplePatients: false, noHelmetOrSeatbelt, guideStepsDone: 4 }
   });
   assert.equal(triaged.status, 200);
   return triaged.body;
@@ -73,7 +75,10 @@ test('end-to-end demo chain: incident -> triage -> AMB-07 -> Arogya 84 -> pre-al
   assert.equal(state.preAlerts[0].how, 'auto-routed');
   assert.equal(state.preAlerts[0].status, 'sent');
   assert.match(state.atmist.S_signs, /GCS-style 6\/15 \(E3 V1 M2\)/);
-  assert.equal(state.atmist.A_age, 'approx. 30s');
+  assert.equal(state.atmist.A_age, 'not collected (demo)', 'the demo does not invent an age');
+  assert.match(state.atmist.bloodGroup, /assumed/, 'the assumed blood group says so');
+  assert.match(state.atmist.allergyWarning, /no Medical ID/i);
+  assert.match(state.atmist.T_treatment, /self-reported/);
   assert.equal(state.alerts.length, 2, 'family + volunteer alert fired once each');
   assert.equal(body.routing.destination.name, 'Arogya Trauma Centre', 'the bystander sees the destination name only');
   await env.close();
@@ -122,6 +127,73 @@ test('bystander payload wall: no blood, no ATMIST, no breakdown, no log', async 
   assert.equal(r.body.incident.bloodGroup, undefined);
   assert.deepEqual(Object.keys(r.body.routing).sort(), ['blocked', 'destination']);
   assert.deepEqual(Object.keys(r.body.routing.destination).sort(), ['etaMinutes', 'name']);
+  await env.close();
+});
+
+test('the QR token writes only to its own incident', async () => {
+  const env = await boot();
+  const created = await env.call('POST', '/incidents');
+  const token = created.body.incident.qrToken;
+
+  const noToken = await env.call('POST', '/incidents/current/triage', { body: { eye: 3, verbal: 1, motor: 2 } });
+  assert.equal(noToken.status, 401);
+  assert.equal(noToken.body.error.code, 'TOKEN_REQUIRED');
+
+  const wrong = await env.call('POST', '/incidents/current/triage', { body: { token: 'qr-someone-else', eye: 3, verbal: 1, motor: 2 } });
+  assert.equal(wrong.status, 403);
+  assert.equal(wrong.body.error.code, 'TOKEN_MISMATCH');
+
+  // A sticker from an earlier incident cannot write to the incident that is current now.
+  const first = await env.call('POST', '/incidents', { body: { token: 'demo-tn-048' } });
+  assert.equal(first.status, 201);
+  assert.equal(first.body.incident.qrToken, 'demo-tn-048');
+  const second = await env.call('POST', '/incidents', { body: { token: 'demo-tn-048' } });
+  assert.equal(second.status, 201);
+  assert.notEqual(second.body.incident.qrToken, 'demo-tn-048', 'a reused sticker gets its own token');
+
+  const stale = await env.call('POST', '/incidents/current/triage', { body: { token: 'demo-tn-048', eye: 3, verbal: 1, motor: 2 } });
+  assert.equal(stale.status, 403, 'the older sticker does not overwrite the current incident');
+
+  const good = await env.call('POST', '/incidents/current/triage', {
+    body: { token: second.body.incident.qrToken, eye: 3, verbal: 1, motor: 2, severeBleeding: true }
+  });
+  assert.equal(good.status, 200);
+
+  const check = await env.call('GET', '/incidents/current?token=demo-tn-048');
+  assert.equal(check.status, 403);
+  const own = await env.call('GET', `/incidents/current?token=${second.body.incident.qrToken}`);
+  assert.equal(own.status, 200);
+  assert.equal(own.body.incident.id, second.body.incident.id);
+  await env.close();
+});
+
+test('the snapshot tells the truth about being simulated, and the metrics say what they measure', async () => {
+  const env = await boot();
+  await demoChain(env);
+  const state = (await env.call('GET', '/state?role=admin', { role: 'admin' })).body;
+  assert.equal(state.simulated, true, 'the flag matches the UI: everything here is simulated');
+  assert.equal(state.simulation.clockScale, 30);
+  assert.match(state.simulation.capabilityData, /seeded/);
+  assert.equal(state.metrics.clockScale, 30);
+  assert.match(state.metrics.measuredIn, /real seconds/);
+  assert.equal(typeof state.metrics.guidanceDemoSeconds, 'number');
+  assert.equal(
+    state.metrics.guidanceDemoSeconds,
+    Math.round(state.metrics.guidanceSeconds * 30 * 10) / 10,
+    'the demo-scaled figure is the real one times the clock scale'
+  );
+  // The capability board must not read as a facility report.
+  for (const h of state.hospitals) assert.match(h.lastConfirmedBy, /seed|synthetic/i);
+  await env.close();
+});
+
+test('a favicon is served, not a JSON 404', async () => {
+  const env = await boot();
+  const res = await fetch(`${env.base}/favicon.ico`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type') || '', /image\/svg\+xml/);
+  const body = await res.text();
+  assert.match(body, /^<svg/);
   await env.close();
 });
 
@@ -360,8 +432,9 @@ test('reset returns the fresh seed, the demo replays twice, and acknowledge comp
 
 test('validation and error shape: clamped inputs, duplicate triage, unknown route', async () => {
   const env = await boot();
-  await env.call('POST', '/incidents');
-  const tri = await env.call('POST', '/incidents/current/triage', { body: { eye: 99, verbal: 0, motor: 99 } });
+  const created = await env.call('POST', '/incidents');
+  const token = created.body.incident.qrToken;
+  const tri = await env.call('POST', '/incidents/current/triage', { body: { token, eye: 99, verbal: 0, motor: 99 } });
   assert.equal(tri.status, 200);
   assert.equal(tri.body.triage.eye, 4);
   assert.equal(tri.body.triage.verbal, 1);
@@ -369,7 +442,7 @@ test('validation and error shape: clamped inputs, duplicate triage, unknown rout
   assert.equal(tri.body.triage.score, 11);
   assert.equal(tri.body.triage.severity, 'SERIOUS');
 
-  const again = await env.call('POST', '/incidents/current/triage', { body: { eye: 3, verbal: 1, motor: 2 } });
+  const again = await env.call('POST', '/incidents/current/triage', { body: { token, eye: 3, verbal: 1, motor: 2 } });
   assert.equal(again.status, 409);
   assert.equal(again.body.error.code, 'TRIAGE_EXISTS');
 
@@ -384,9 +457,9 @@ test('validation and error shape: clamped inputs, duplicate triage, unknown rout
   // Section 5.1: multiple patients means an extra ambulance requested, not just a flag.
   // The single-patient path (the demo) must stay exactly as it was.
   const multi = await boot();
-  await multi.call('POST', '/incidents');
+  const multiCreated = await multi.call('POST', '/incidents');
   const r = await multi.call('POST', '/incidents/current/triage', {
-    body: { eye: 3, verbal: 1, motor: 2, severeBleeding: true, multiplePatients: true, guideStepsDone: 4 }
+    body: { token: multiCreated.body.incident.qrToken, eye: 3, verbal: 1, motor: 2, severeBleeding: true, multiplePatients: true, guideStepsDone: 4 }
   });
   assert.equal(r.status, 200);
   // The bystander response carries the incident but no alerts, by design, so read the

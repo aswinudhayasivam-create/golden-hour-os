@@ -159,18 +159,50 @@ test('blocked when no hospital passes the hard gate', () => {
   assert.match(r.blockedReason, /hard gate/);
 });
 
+test('ETA ceiling: a CRITICAL patient is not routed past 45 minutes without a human', () => {
+  const tri = L.computeTriage({ eye: 3, verbal: 1, motor: 2, severeBleeding: true }); // CRITICAL
+  assert.equal(tri.severity, 'CRITICAL');
+  const far = hospital({ id: 'far', etaMinutes: 79 });
+  const near = hospital({ id: 'near', etaMinutes: 15, traumaSurgeon: false, ct: false }); // gate-fails for CRITICAL
+
+  const r = L.evaluateRouting([far, near], tri, 'O+', now);
+  assert.equal(r.blocked, true, 'the router refuses to choose past the ceiling');
+  assert.equal(r.destination, null);
+  assert.match(r.blockedReason, /ETA ceiling/);
+  assert.equal(r.ceiling.minutes, 45);
+  assert.equal(r.ceiling.exceeded, true);
+  assert.equal(r.ceiling.bestCandidate.hospitalId, 'far');
+  // The override list still carries the far hospital, so a dispatcher can choose it with a reason.
+  assert.ok(r.overrideOptions.some((o) => o.hospitalId === 'far'));
+
+  // Without the ceiling the same data routes as it used to: the corridor analysis can
+  // keep its historical comparison by passing { etaCeiling: false }.
+  const relaxed = L.evaluateRouting([far, near], tri, 'O+', now, { etaCeiling: false });
+  assert.equal(relaxed.blocked, false);
+  assert.equal(relaxed.destination.hospitalId, 'far');
+
+  // SERIOUS is not governed by the golden hour, so it gets a wider ceiling rather than none.
+  const serious = L.computeTriage({ eye: 4, verbal: 4, motor: 4 }); // 12 -> SERIOUS
+  assert.equal(serious.severity, 'SERIOUS');
+  const r2 = L.evaluateRouting([hospital({ id: 'far', etaMinutes: 79 })], serious, 'O+', now);
+  assert.equal(r2.ceiling.minutes, 60);
+  assert.equal(r2.blocked, true);
+  const r3 = L.evaluateRouting([hospital({ id: 'mid', etaMinutes: 50 })], serious, 'O+', now);
+  assert.equal(r3.blocked, false, '50 minutes is inside the SERIOUS ceiling');
+});
+
 test('ATMIST is derived from triage, never hard-coded', () => {
   const tri = L.computeTriage({ eye: 3, verbal: 1, motor: 2, severeBleeding: true, noHelmetOrSeatbelt: true });
   const atmist = L.buildAtmist({
-    incident: { patientAge: 'approx. 30s', detectedAt: now, mechanism: 'two-wheeler crash (simulated)', guideStepsDone: 3 },
+    incident: { patientAge: 'not collected (demo)', detectedAt: now, mechanism: 'two-wheeler crash (simulated)', guideStepsDone: 3 },
     triage: tri, destination: { name: 'Arogya Trauma Centre' }, etaMinutes: 12
   });
-  assert.equal(atmist.A_age, 'approx. 30s');
+  assert.equal(atmist.A_age, 'not collected (demo)');
   assert.equal(atmist.M_mechanism, 'two-wheeler crash (simulated)');
   assert.match(atmist.S_signs, /GCS-style 6\/15 \(E3 V1 M2\)/);
   assert.match(atmist.I_injuries, /Severe external bleeding/);
   assert.match(atmist.I_injuries, /head injury/);
-  assert.match(atmist.T_treatment, /3\/4 steps/);
+  assert.match(atmist.T_treatment, /3 of 4/);
   assert.equal(atmist.destination, 'Arogya Trauma Centre');
   assert.equal(atmist.etaMinutes, 12);
 });
