@@ -65,6 +65,48 @@ trauma surgeon nor a CT. The gate sends the first case to Arogya instead, 12 min
 out, with both. Two of two replays misroute under distance alone. This is a replay on
 the seeded capability data, not a field measurement.
 
+## Corridor run: real road times, seeded capability
+
+To test the router against real geography instead of the demo's fixed minutes, we sampled
+crash points along NH-48 between Guindy (Chennai) and Walajapet and routed each one to the
+four seed hospitals with the public OSRM demo server (`router.project-osrm.org`, driving
+profile, `/table` with duration and distance) on 20 December 2026. The demo server does not
+expose a version endpoint, so the engine version could not be recorded; the run is
+reproducible with the three scripts below.
+
+- **120 crash points**, placed on the OSRM road polyline rather than on a straight line,
+  about 0.85 km apart over 102.1 km of road, with the spacing jittered by a seeded PRNG
+  (mulberry32, seed 20261220) so the same command always produces the same 120 points.
+- **4 facilities**, anchored to real corridor town coordinates from OpenStreetMap
+  (Nominatim): Chennai Guindy, Sriperumbudur, Ranipet and Walajapet, listed in
+  `data/corridor_facilities.csv`. The seed's hospital names are demo institutions, so these
+  are real town coordinates on the corridor, not surveyed hospital addresses.
+- **Results** in `data/osrm_duration_matrix.csv` (seconds and metres, every point to every
+  facility) and `data/corridor_gate_comparison.csv` (nearest by road time against the app's
+  own gate, scored by `src/logic.js` itself).
+
+What it shows. By road time the nearest facility was City General at 15 of the 120 points,
+Metro Multispeciality at 61 and District Govt at 44; Arogya was never the nearest. On the
+seeded capability rows only Arogya passes the CRITICAL hard gate, because District's row is
+7.5 h old and the six hour rule excludes it. So the gate destination differs from the
+nearest facility at all 120 points, and at 76 of them (63%) the nearest facility has
+neither a trauma surgeon nor a CT. The gate's detour past the nearest facility has a median
+of 22.3 minutes and a maximum of 74.7. If District's row were fresh the gate would agree
+with the nearest facility at 44 points and the median detour would fall to 20.3 minutes.
+
+Read this with two caveats. The capability fields are still the seed's: only the travel
+times are real, and they are free-flow OSRM times with no traffic model. And the corridor
+run is what exposes the missing ETA ceiling in Known limits: at the Chennai end the gate
+sends a CRITICAL patient 79 minutes down the corridor, past three nearer hospitals.
+
+Reproduce:
+
+```bash
+node scripts/sample_crash_points.js   # 120 points -> data/crash_points.csv
+node scripts/osrm_matrix.js           # OSRM durations -> data/osrm_duration_matrix.csv
+node scripts/analyze_corridor.js      # nearest vs gate -> data/corridor_gate_comparison.csv
+```
+
 ## Demo and pitch links
 
 - Repository (source of this README): https://github.com/aswinudhayasivam-create/golden-hour-os
@@ -141,6 +183,9 @@ The deployed demo runs on seeded capability data, and every capability row carri
 Real: the service, the SQLite database, the triage maths, the router, the ATMIST
 pre-alert and acknowledgement, role-shaped responses, the audit log, idempotent
 alerts, the escalation timer.
+
+Real, in the corridor run only: the road times and crash-point positions in `data/`, from
+OSRM on the public demo server, 20 December 2026.
 
 Simulated and labelled: crash detection, GPS, the hospital and ambulance seed data,
 family SMS, volunteer alerts, the district reply, the schematic map, Medical ID

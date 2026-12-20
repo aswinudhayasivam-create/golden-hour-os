@@ -1,0 +1,5 @@
+hospital_id,name,town,lat,lon,coordinate_source,note
+city,City General Hospital,Chennai (Guindy),13.0086685,80.2126063,"Nominatim/OSM town coordinate for Guindy, Chennai (railway station node)",Seed hospital anchored at the corridor's Chennai end. The seed names demo institutions, not surveyed hospital sites; these are real town coordinates on NH-48, snapped to the road network by OSRM at query time.
+metro,Metro Multispeciality,Sriperumbudur,12.9666144,79.9458077,"Nominatim/OSM place=town node for Sriperumbudur",Seed hospital anchored at Sriperumbudur on NH-48, about 38 km from Chennai.
+arogya,Arogya Trauma Centre,Ranipet,12.9186243,79.4081921,"Nominatim/OSM boundary centroid for Ranipet",Seed hospital anchored at Ranipet on NH-48, about 90 km from Chennai.
+district,District Govt Hospital,Walajapet,12.9254734,79.3637892,"Nominatim/OSM place=town node for Walajapet",Seed hospital anchored at Walajapet, the corridor's western end.
