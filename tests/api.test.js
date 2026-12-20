@@ -59,7 +59,7 @@ test('health endpoint answers', async () => {
   await env.close();
 });
 
-test('end-to-end demo chain: incident -> triage -> AMB-07 -> Arogya 84 -> pre-alert', async () => {
+test('end-to-end demo chain: incident -> triage -> AMB-07 -> the one evidenced-capable facility -> pre-alert', async () => {
   const env = await boot();
   const body = await demoChain(env);
   const state = (await env.call('GET', '/state?role=dispatch', { role: 'dispatch' })).body;
@@ -68,8 +68,8 @@ test('end-to-end demo chain: incident -> triage -> AMB-07 -> Arogya 84 -> pre-al
   assert.equal(state.triage.score, 6);
   assert.equal(state.triage.severity, 'CRITICAL');
   assert.equal(state.triage.redFlagOverride, true);
-  assert.equal(state.routing.destination.name, 'Arogya Trauma Centre');
-  assert.equal(state.routing.destination.score, 84);
+  assert.equal(state.routing.destination.name, 'CMC Vellore Ranipet Campus');
+  assert.equal(state.routing.destination.score, 55);
   assert.equal(state.preAlerts.length, 1);
   assert.equal(state.preAlerts[0].hospitalId, 'arogya');
   assert.equal(state.preAlerts[0].how, 'auto-routed');
@@ -80,31 +80,33 @@ test('end-to-end demo chain: incident -> triage -> AMB-07 -> Arogya 84 -> pre-al
   assert.match(state.atmist.allergyWarning, /no Medical ID/i);
   assert.match(state.atmist.T_treatment, /self-reported/);
   assert.equal(state.alerts.length, 2, 'family + volunteer alert fired once each');
-  assert.equal(body.routing.destination.name, 'Arogya Trauma Centre', 'the bystander sees the destination name only');
+  assert.equal(body.routing.destination.name, 'CMC Vellore Ranipet Campus', 'the bystander sees the destination name only');
   await env.close();
 });
 
-test('Section 5.3 scores reproduce exactly over the API: 84 / 76.5 / 56 / 15.5', async () => {
+test('Section 5.3 scores reproduce exactly over the API on the sourced seed: 55 / 12.5 / -5 / -10', async () => {
   const env = await boot();
   await demoChain(env);
   const state = (await env.call('GET', '/state?role=dispatch', { role: 'dispatch' })).body;
   const byId = Object.fromEntries(state.routing.evaluated.map((e) => [e.hospitalId, e]));
-  assert.equal(byId.arogya.score, 84);
-  assert.equal(byId.district.score, 76.5);
-  assert.equal(byId.metro.score, 56);
-  assert.equal(byId.city.score, 15.5);
+  assert.equal(byId.arogya.score, 55);
+  assert.equal(byId.district.score, 12.5);
+  assert.equal(byId.metro.score, -5);
+  assert.equal(byId.city.score, -10);
   assert.equal(byId.city.gate, 'fail');
-  assert.match(byId.city.gateReason, /no trauma surgeon, no CT/);
+  assert.match(byId.city.gateReason, /trauma surgeon unverified, CT unverified/);
   assert.equal(byId.metro.gate, 'fail');
-  assert.match(byId.metro.gateReason, /no CT/);
+  assert.match(byId.metro.gateReason, /CT unverified/);
+  assert.equal(/no CT/i.test(byId.metro.gateReason), false, 'unverified is never reported as absent');
+  assert.match(byId.arogya.gateReason, /assumed for this run, not evidenced/, 'the one passing row says it passes on an assumption');
   assert.match(byId.district.gateReason, /stale >6h/);
   // Ordinary auto-routed selection: the row says it is selected, and why it was eligible.
   assert.equal(byId.arogya.selected, true);
   assert.equal(byId.arogya.gatePass, true);
   assert.equal(byId.arogya.selectionKind, 'auto-routed');
-  assert.equal(byId.arogya.reason, 'SELECTED — eligible (all hard gates passed)');
+  assert.equal(byId.arogya.reason, 'SELECTED — eligible · Eligible - capability assumed for this run, not evidenced');
   assert.equal(byId.city.selected, false);
-  assert.equal(byId.city.reason, 'Hard gate FAIL: no trauma surgeon, no CT');
+  assert.equal(byId.city.reason, 'Hard gate FAIL: trauma surgeon unverified, CT unverified');
   assert.equal(state.routing.overrideOptions.some((o) => o.hospitalId === 'district'), false,
     'the >6h stale hospital is not offered for override');
   await env.close();
@@ -183,7 +185,11 @@ test('the snapshot tells the truth about being simulated, and the metrics say wh
     'the demo-scaled figure is the real one times the clock scale'
   );
   // The capability board must not read as a facility report.
-  for (const h of state.hospitals) assert.match(h.lastConfirmedBy, /seed|synthetic/i);
+  for (const h of state.hospitals) {
+    assert.match(h.lastConfirmedBy, /demonstration|confirmation/i);
+    assert.equal(h.bloodStockPublished, false, 'blood stock is not published for any sourced row');
+    assert.equal(typeof h.source, 'string', 'each row names where its capability came from');
+  }
   await env.close();
 });
 
@@ -309,7 +315,7 @@ test('override to a fresh hospital works with the reason logged; >6h stale is re
   assert.equal(metroRow.selected, true);
   assert.equal(metroRow.gatePass, false);
   assert.equal(metroRow.selectionKind, 'manual-override');
-  assert.equal(metroRow.reason, 'SELECTED — manual override (gate not passed) · Hard gate FAIL: no CT');
+  assert.equal(metroRow.reason, 'SELECTED — manual override (gate not passed) · Hard gate FAIL: trauma surgeon unverified, CT unverified');
   assert.equal(state.metrics.overridden, 1);
   await env.close();
 });
@@ -328,16 +334,16 @@ test('escalation with no reply: supervisor alarm + labelled stabilising auto-def
   assert.equal(state.escalation.status, 'timed-out');
   assert.equal(state.supervisorAlarm, true);
   assert.match(state.incident.overrideReason, /AUTODEFAULT after escalation timeout: stabilise-then-transfer, supervisor alarmed/);
-  assert.equal(state.incident.destinationId, 'city', 'nearest fresh hospital (5m) is the stabilising default');
+  assert.equal(state.incident.destinationId, 'metro', 'nearest fresh hospital (8m) is the stabilising default');
   // The selected row must say what it is; it must never read as plain 'Eligible'.
-  const cityRow = state.routing.evaluated.find((e) => e.hospitalId === 'city');
+  const cityRow = state.routing.evaluated.find((e) => e.hospitalId === 'metro');
   assert.equal(cityRow.selected, true);
   assert.equal(cityRow.gatePass, false);
   assert.equal(cityRow.selectionKind, 'auto-default');
   assert.equal(cityRow.selectedNotEligible, true);
-  assert.equal(cityRow.gateReason, 'Hard gate FAIL: no trauma surgeon, no CT');
+  assert.equal(cityRow.gateReason, 'Hard gate FAIL: trauma surgeon unverified, CT unverified');
   assert.equal(cityRow.reason,
-    'SELECTED — auto-default, stabilise-then-transfer (gate not passed) · Hard gate FAIL: no trauma surgeon, no CT');
+    'SELECTED — auto-default, stabilise-then-transfer (gate not passed) · Hard gate FAIL: trauma surgeon unverified, CT unverified');
   for (const row of state.routing.evaluated.filter((e) => e.selected)) {
     assert.notEqual(row.reason, 'Eligible', 'a selected row never reads as plain Eligible');
   }
@@ -363,8 +369,9 @@ test('capability edit mid-incident re-routes, cancels the old pre-alert, and the
   assert.equal(hospital.preAlerts.length, 2);
   assert.deepEqual(hospital.preAlerts.map((p) => p.status), ['cancelled', 'sent']);
   assert.ok(hospital.atmist, 'the hospital sees the active ATMIST card');
-  assert.equal(hospital.hospitals.find((h) => h.id === 'arogya').bloodStock['O+'], 6);
-  assert.equal(hospital.hospitals.find((h) => h.id === 'metro').bloodStock['O+'], 4,
+  assert.equal(hospital.hospitals.find((h) => h.id === 'arogya').bloodStockPublished, false,
+    'blood stock is not published, so it is not shown as zero');
+  assert.equal(hospital.hospitals.find((h) => h.id === 'metro').bloodStockPublished, false,
     'the demo header bridge keeps the hospital selector usable');
 
   // A signed-in hospital account sees only its own blood stock (Section 3).
@@ -372,7 +379,8 @@ test('capability edit mid-incident re-routes, cancels the old pre-alert, and the
   const login = await authed.call('POST', '/auth/login', { body: { username: 'hospital', password: 'GoldenHour!Hospital1' } });
   const scoped = await authed.call('GET', '/state?role=hospital', { token: login.body.token });
   assert.equal(scoped.status, 200);
-  assert.equal(scoped.body.hospitals.find((h) => h.id === 'arogya').bloodStock['O+'], 6);
+  assert.equal(scoped.body.hospitals.find((h) => h.id === 'arogya').bloodStockPublished, false,
+    'its own row still reports blood stock as not published rather than as zero');
   assert.equal(scoped.body.hospitals.find((h) => h.id === 'metro').bloodStock, undefined,
     'a signed-in hospital account is stripped of other hospitals private blood stock');
   await authed.close();
@@ -443,7 +451,7 @@ test('reset returns the fresh seed, the demo replays twice, and acknowledge comp
     assert.equal(state.incident.destinationId, 'arogya');
     assert.equal(state.incident.status, 'acknowledged');
     assert.equal(state.preAlerts[0].status, 'acknowledged');
-    assert.equal(state.routing.destination.score, 84);
+    assert.equal(state.routing.destination.score, 55);
   }
   await env.close();
 });
@@ -510,9 +518,9 @@ test('SERIOUS through the API: gate-failing hospital is ranked, not excluded, an
   const state = (await env.call('GET', '/state?role=dispatch', { role: 'dispatch' })).body;
   assert.equal(state.triage.severity, 'SERIOUS');
   const byId = Object.fromEntries(state.routing.evaluated.map((e) => [e.hospitalId, e]));
-  // Arogya: 114 - ETA 12x1.5=18 = 96. Metro: 76 - 35 - 12 = 29. City: 28 - 35 - 7.5 = -14.5.
-  assert.equal(byId.arogya.score, 96);
-  assert.equal(byId.metro.score, 29);
+  // Sourced rows: arogya 90 - ETA 14x1.5=21 = 69. Metro 15 - 35 - 12 = -32. City 20 - 35 - 18 = -33.
+  assert.equal(byId.arogya.score, 69);
+  assert.equal(byId.metro.score, -32);
   assert.equal(byId.metro.eligible, true);
   assert.equal(state.routing.destination.hospitalId, 'arogya');
   assert.equal(state.routing.overrideOptions.length, 3, 'fresh hospitals only, stale District excluded');
