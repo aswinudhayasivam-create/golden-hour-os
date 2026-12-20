@@ -4,7 +4,7 @@
 const path = require('node:path');
 const express = require('express');
 const cors = require('cors');
-const { openDb, reset: resetDb, ensureSeed } = require('./db');
+const { openDb, reset: resetDb, ensureSeed, SEED_HOSPITAL_META, DEMO_FRESHNESS } = require('./db');
 const L = require('./logic');
 const { hashPassword, verifyPassword, signToken, verifyToken } = require('./auth');
 
@@ -59,14 +59,30 @@ function createApp(opts = {}) {
     const blood = db.prepare('SELECT hospital_id, blood_group, units FROM blood_stock').all();
     const stock = {};
     for (const b of blood) { (stock[b.hospital_id] = stock[b.hospital_id] || {})[b.blood_group] = b.units; }
-    return rows.map((r) => ({
+    return rows.map((r) => {
+      const meta = SEED_HOSPITAL_META[r.id] || {};
+      // A facility that has confirmed its own capability supersedes the seed's basis.
+      const selfConfirmed = r.last_confirmed_by && r.last_confirmed_by !== DEMO_FRESHNESS;
+      return {
       id: r.id, name: r.name, etaMinutes: r.eta_minutes, x: r.x, y: r.y,
       // Three-state strings, passed through as they are stored.
       traumaSurgeon: r.trauma_surgeon, ct: r.ct,
       icuBeds: r.icu_beds, ventilators: r.ventilators,
       lastConfirmedAt: r.last_confirmed_at, lastConfirmedBy: r.last_confirmed_by,
-      bloodStock: Object.fromEntries(L.BLOOD_GROUPS.map((g) => [g, (stock[r.id] && stock[r.id][g]) || 0]))
-    }));
+      bloodStock: Object.fromEntries(L.BLOOD_GROUPS.map((g) => [g, (stock[r.id] && stock[r.id][g]) || 0])),
+      // Provenance a judge can read on the row: where the capability came from, whether the
+      // value is evidence or a run assumption, and whether blood stock was published at all.
+      source: meta.source || null,
+      note: meta.note || null,
+      corridorNote: meta.corridorNote || null,
+      // A capability save is not a blood-stock report, so this only changes when the seed
+      // says a stock was published.
+      bloodStockPublished: meta.bloodStockPublished !== false,
+      surgeonBasis: selfConfirmed ? 'facility confirmation' : (meta.surgeonBasis || null),
+      ctBasis: selfConfirmed ? 'facility confirmation' : (meta.ctBasis || null),
+      freshnessNote: selfConfirmed ? 'confirmed by the facility in this session' : 'demonstration freshness, not a facility confirmation'
+      };
+    });
   }
 
   function incidentOut(inc) {
@@ -316,7 +332,7 @@ function createApp(opts = {}) {
     if (role === 'bystander') {
       return {
         simulated: snapshot.simulated,
-        hospitals: snapshot.hospitals.map(({ bloodStock, lastConfirmedBy, ...h }) => h),
+        hospitals: snapshot.hospitals.map(({ bloodStock, bloodStockPublished, lastConfirmedBy, source, note, ...h }) => h),
         ambulances: snapshot.ambulances,
         // Rule 10: the bystander sees the incident, never the blood group or the
         // provenance block that names it.

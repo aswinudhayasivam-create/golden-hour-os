@@ -6,21 +6,51 @@ const { hashPassword } = require('./auth');
 
 const HOUR = 3600 * 1000;
 
-// Seed data, Section 13 of the master spec. The four facilities, their capability
-// rows and their blood stock are synthetic demo rows, not surveyed facility data: no
-// real hospital confirmed them. confirmedBy says so on every row, so a reader of the
-// capability board or the routing table cannot mistake the freshness timestamp for a
-// report a real facility made.
+// Seed data. The four rows keep their fixture IDs (city, metro, arogya, district) so the
+// tests and the corridor scripts still resolve, but the institutions are the three real
+// facilities the evidence record covers, plus the district hospital that anchors the
+// western end of the corridor.
+//
+// Capability is three-state and comes from data/capability_evidence.csv's status columns,
+// never from data/capability_seed_sourced.csv's run-assumed booleans: 'unverified' means no
+// public confirmation was found either way, which is not 'no'. Where a field is 'yes'
+// because the run assumes it rather than because a source evidences it, basis says
+// 'assumption' and the router table says so on the row.
+//
+// Freshness is a demonstration value, not a facility confirmation: no hospital on this
+// corridor publishes a confirmation timestamp, so the row says so where a reader can see it.
+const DEMO_FRESHNESS = 'demonstration freshness - not a facility confirmation';
+
+const ZERO_BLOOD = { 'O+': 0, 'O-': 0, 'A+': 0, 'A-': 0, 'B+': 0, 'B-': 0, 'AB+': 0, 'AB-': 0 };
+
 const SEED_HOSPITALS = [
-  { id: 'city', name: 'City General Hospital', etaMinutes: 5, x: 22, y: 30, traumaSurgeon: 0, ct: 0, icuBeds: 2, ventilators: 1, ageHours: 0.4, confirmedBy: 'demo seed (synthetic)',
-    bloodStock: { 'O+': 2, 'O-': 0, 'A+': 1, 'A-': 0, 'B+': 1, 'B-': 0, 'AB+': 0, 'AB-': 0 } },
-  { id: 'metro', name: 'Metro Multispeciality', etaMinutes: 8, x: 68, y: 24, traumaSurgeon: 1, ct: 0, icuBeds: 4, ventilators: 3, ageHours: 1.0, confirmedBy: 'demo seed (synthetic)',
-    bloodStock: { 'O+': 4, 'O-': 1, 'A+': 3, 'A-': 0, 'B+': 2, 'B-': 0, 'AB+': 1, 'AB-': 0 } },
-  { id: 'arogya', name: 'Arogya Trauma Centre', etaMinutes: 12, x: 80, y: 72, traumaSurgeon: 1, ct: 1, icuBeds: 3, ventilators: 4, ageHours: 0.2, confirmedBy: 'demo seed (synthetic)',
-    bloodStock: { 'O+': 6, 'O-': 2, 'A+': 4, 'A-': 1, 'B+': 3, 'B-': 1, 'AB+': 1, 'AB-': 0 } },
-  { id: 'district', name: 'District Govt Hospital', etaMinutes: 15, x: 35, y: 82, traumaSurgeon: 1, ct: 1, icuBeds: 5, ventilators: 2, ageHours: 7.5, confirmedBy: 'demo seed (synthetic)',
-    bloodStock: { 'O+': 8, 'O-': 3, 'A+': 5, 'A-': 1, 'B+': 4, 'B-': 1, 'AB+': 2, 'AB-': 1 } }
+  { id: 'city', name: 'Kalaignar Centenary Super Speciality Hospital', etaMinutes: 12, x: 22, y: 30,
+    traumaSurgeon: 'unverified', ct: 'unverified', icuBeds: 50, ventilators: 1, ageHours: 0.4,
+    confirmedBy: DEMO_FRESHNESS, bloodStock: { ...ZERO_BLOOD },
+    source: 'DMRHS and DIPR (S7, S8)', surgeonBasis: 'unverified', ctBasis: 'unverified', bloodStockPublished: false,
+    note: '1,000 beds and 15 operating theatres published; 50 ICU beds reported at the first anniversary. No equipment list or duty roster published.' },
+  { id: 'metro', name: 'Government Hospital Sriperumbudur', etaMinutes: 8, x: 68, y: 24,
+    traumaSurgeon: 'unverified', ct: 'unverified', icuBeds: 50, ventilators: 0, ageHours: 1.0,
+    confirmedBy: DEMO_FRESHNESS, bloodStock: { ...ZERO_BLOOD },
+    source: 'DIPR (S5), Dinakaran (S20)', surgeonBasis: 'unverified', ctBasis: 'unverified', bloodStockPublished: false,
+    note: '50-bed critical care block opened 18 Nov 2026 with accident wards, an emergency OT, laboratory, blood storage and dialysis. CT was sanctioned in Dec 2024 (Rs 3.22 crore); installation is not evidenced either way.' },
+  { id: 'arogya', name: 'CMC Vellore Ranipet Campus', etaMinutes: 14, x: 80, y: 72,
+    traumaSurgeon: 'yes', ct: 'yes', icuBeds: 1, ventilators: 1, ageHours: 0.2,
+    confirmedBy: DEMO_FRESHNESS, bloodStock: { ...ZERO_BLOOD },
+    source: 'CMC Vellore campus page (S12)', surgeonBasis: 'assumption', ctBasis: 'assumption', bloodStockPublished: false,
+    corridorNote: 'about 11 km past the corridor\'s western end, not a corridor facility',
+    note: 'Level 1 trauma care since Nov 2022: dedicated ambulance entry, 6 trauma operating theatres, radiology suite, 112 ward and ICU beds. Surgeon cover and CT are run assumptions for this demo, not evidence.' },
+  { id: 'district', name: 'Government Head Quarters Hospital Walajah', etaMinutes: 15, x: 35, y: 82,
+    traumaSurgeon: 'unverified', ct: 'yes', icuBeds: 1, ventilators: 2, ageHours: 7.5,
+    confirmedBy: DEMO_FRESHNESS, bloodStock: { ...ZERO_BLOOD },
+    source: 'DMRHS facility list (S1)', surgeonBasis: 'unverified', ctBasis: 'sourced', bloodStockPublished: false,
+    note: '330 beds; CT, blood bank, ventilator, full laboratory and 108 ambulance published; on the GOI-funded trauma care list. No duty roster published.' }
 ];
+
+const SEED_HOSPITAL_META = Object.fromEntries(SEED_HOSPITALS.map((h) => [h.id, {
+  source: h.source, note: h.note, corridorNote: h.corridorNote || null,
+  surgeonBasis: h.surgeonBasis, ctBasis: h.ctBasis, bloodStockPublished: h.bloodStockPublished !== false
+}]));
 
 const SEED_AMBULANCES = [
   { id: 'AMB-07', etaMinutes: 6, status: 'available', x: 45, y: 55 },
@@ -77,9 +107,11 @@ function seed(db, now = Date.now()) {
 
   for (const h of SEED_HOSPITALS) {
     insertHospital.run(h.id, h.name, h.etaMinutes, h.x, h.y);
-    // The seed's booleans become explicit states; a row that was never confirmed would
-    // be 'unverified', not 'no'.
-    insertCap.run(h.id, h.traumaSurgeon ? 'yes' : 'no', h.ct ? 'yes' : 'no', h.icuBeds, h.ventilators, now - Math.round(h.ageHours * HOUR), h.confirmedBy);
+    // Values are already three-state strings; a boolean is only accepted for the older
+    // fixture shape and is mapped explicitly (never by truthiness, which would turn
+    // 'unverified' into 'yes').
+    const state = (v) => (v === true ? 'yes' : v === false ? 'no' : v === 'yes' || v === 'no' || v === 'unverified' ? v : 'unverified');
+    insertCap.run(h.id, state(h.traumaSurgeon), state(h.ct), h.icuBeds, h.ventilators, now - Math.round(h.ageHours * HOUR), h.confirmedBy);
     for (const [group, units] of Object.entries(h.bloodStock)) insertBlood.run(h.id, group, units);
   }
   for (const a of SEED_AMBULANCES) insertAmb.run(a.id, a.etaMinutes, a.status, a.x, a.y);
@@ -101,4 +133,4 @@ function ensureSeed(db) {
   if (!row || row.n === 0) seed(db);
 }
 
-module.exports = { openDb, seed, reset, ensureSeed, SEED_HOSPITALS, SEED_AMBULANCES, SEED_USERS };
+module.exports = { openDb, seed, reset, ensureSeed, SEED_HOSPITALS, SEED_HOSPITAL_META, SEED_AMBULANCES, SEED_USERS, DEMO_FRESHNESS };
