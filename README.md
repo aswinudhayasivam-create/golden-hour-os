@@ -140,7 +140,7 @@ node scripts/transfer_arm.js          # nearest-then-transfer vs direct -> data/
 - Repository (source of this README): https://github.com/aswinudhayasivam-create/golden-hour-os
 - Live demo (Render, free tier: the first load after idle takes about 30 seconds): https://golden-hour-os-hywk.onrender.com
   - On the Dispatch screen press **Replay** to load the worked scenario. The Hospital console and Admin views read that same incident, so open them after it; sign in with a demo login below if you want the JWT path instead of the demo header.
-- Demo video, 2:21, 1920x1080, narrated, with burned-in captions so it also reads with sound off: `golden-hour-os-demo-v5.mp4`, linked from the submission entry (sha256 cef37061450619a04ff9aa9c0f83381c4e4abd842ce6e2955d65a9df25eab10d). An earlier silent 1:58 cut exists and should not be used; it shows the old build with the fixture hospitals.
+- Demo video, 2:21, 1920x1080, narrated, with burned-in captions so it also reads with sound off: `golden-hour-os-demo-v5.mp4`, linked from the submission entry (sha256 8697d33de9a70c919ef1145bff76429e1b017c4877e6b67492e253d1822fb88f). An earlier silent 1:58 cut exists and should not be used; it shows the old build with the fixture hospitals.
 - Pitch deck, 13 slides: `WizTech_GoldenHourOS_PitchDeck_v5.pdf` and `.pptx`, in this folder. This is the current deck.
 - Idea submission deck, the earlier round, unchanged: https://drive.google.com/file/d/1ZqK2RxZuqT7qDwjlyob2B0YdkIOl24Tp/view
 - Submission folder: https://drive.google.com/drive/folders/1bG2WqgYCFTl1R0blY0iaSEXisi3Jlthd
