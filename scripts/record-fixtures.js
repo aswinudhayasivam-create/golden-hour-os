@@ -33,12 +33,16 @@ async function main() {
   await call('POST', '/reset');
   fixtures.step0 = await capture();
 
-  await call('POST', '/incidents', { role: 'bystander' });
+  // The sticker token now gates triage writes, so the recording carries the one the
+  // service issued rather than assuming a fixed token.
+  const created = await call('POST', '/incidents', { role: 'bystander' });
+  const token = created.incident && created.incident.qrToken;
+  if (!token) throw new Error('the service did not return a QR token for the recorded incident');
   fixtures.step1 = await capture();
 
   await call('POST', '/incidents/current/triage', {
     role: 'bystander',
-    body: { eye: 3, verbal: 1, motor: 2, severeBleeding: true, breathingDifficulty: false, multiplePatients: false, noHelmetOrSeatbelt: false, guideStepsDone: 4 }
+    body: { token, eye: 3, verbal: 1, motor: 2, severeBleeding: true, breathingDifficulty: false, multiplePatients: false, noHelmetOrSeatbelt: false, guideStepsDone: 4 }
   });
   fixtures.step2 = await capture();
 
@@ -48,10 +52,12 @@ async function main() {
   await call('POST', '/dispatch/escalate', { role: 'dispatch' });
   fixtures.step3b = await capture();
 
-  await call('POST', '/dispatch/override', { role: 'dispatch', body: { hospitalId: 'city', reason: 'Dispatcher manual override (stabilise-then-transfer)' } });
+  // The override goes to a fresh hospital: Kalaignar (city) carries the demo's one stale row
+  // and the service refuses it, which is the rule, not a bug in the recording.
+  await call('POST', '/dispatch/override', { role: 'dispatch', body: { hospitalId: 'district', reason: 'Dispatcher manual override (stabilise-then-transfer)' } });
   fixtures.step4 = await capture();
 
-  await call('POST', '/hospitals/city/pre-alert/ack', { role: 'hospital', hospitalId: 'city' });
+  await call('POST', '/hospitals/district/pre-alert/ack', { role: 'hospital', hospitalId: 'district' });
   fixtures.step5 = await capture();
 
   const body = '/* Recorded from the running service by scripts/record-fixtures.js. Do not hand-edit. */\nwindow.GH_FIXTURES = '
