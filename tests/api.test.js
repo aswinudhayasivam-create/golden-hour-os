@@ -69,7 +69,7 @@ test('end-to-end demo chain: incident -> triage -> AMB-07 -> the one evidenced-c
   assert.equal(state.triage.severity, 'CRITICAL');
   assert.equal(state.triage.redFlagOverride, true);
   assert.equal(state.routing.destination.name, 'CMC Vellore Ranipet Campus');
-  assert.equal(state.routing.destination.score, 55);
+  assert.equal(state.routing.destination.score, 37.75);
   assert.equal(state.preAlerts.length, 1);
   assert.equal(state.preAlerts[0].hospitalId, 'arogya');
   assert.equal(state.preAlerts[0].how, 'auto-routed');
@@ -84,34 +84,35 @@ test('end-to-end demo chain: incident -> triage -> AMB-07 -> the one evidenced-c
   await env.close();
 });
 
-test('Section 5.3 scores reproduce exactly over the API on the sourced seed: 55 / 12.5 / -5 / 20', async () => {
+test('Section 5.3 scores reproduce exactly over the API on the measured seed: 37.75 / 39 / -106.75 / -142.25', async () => {
   const env = await boot();
   await demoChain(env);
   const state = (await env.call('GET', '/state?role=dispatch', { role: 'dispatch' })).body;
   const byId = Object.fromEntries(state.routing.evaluated.map((e) => [e.hospitalId, e]));
-  assert.equal(byId.arogya.score, 55);
-  assert.equal(byId.district.score, 12.5);
-  assert.equal(byId.metro.score, -5);
-  // Kalaignar's CT is evidenced (PWD Policy Note 2024-25), so it carries +30 it did not
-  // carry before; the surgeon row is still unverified, so the gate still fails and the
-  // destination does not move.
-  assert.equal(byId.city.score, 20);
+  assert.equal(byId.arogya.score, 37.75);
+  assert.equal(byId.district.score, 39);
+  assert.equal(byId.metro.score, -106.75);
+  // Kalaignar carries the demo's one stale row: excluded on freshness, and it fails the
+  // surgeon gate on its own record too, so the exclusion decides nothing.
+  assert.equal(byId.city.score, -142.25);
   assert.equal(byId.city.gate, 'fail');
-  assert.match(byId.city.gateReason, /trauma surgeon unverified/);
-  assert.equal(/CT unverified/.test(byId.city.gateReason), false, 'Kalaignar CT is evidenced, so the gate does not call it unverified');
+  assert.match(byId.city.gateReason, /stale >6h/, 'the freshness rule stays visible on screen');
   assert.equal(byId.metro.gate, 'fail');
   assert.match(byId.metro.gateReason, /CT unverified/);
   assert.equal(/no CT/i.test(byId.metro.gateReason), false, 'unverified is never reported as absent');
   assert.match(byId.arogya.gateReason, /evidenced by public record/, 'the one passing row says its capability is evidenced');
-  assert.match(byId.district.gateReason, /stale >6h/);
+  assert.match(byId.district.gateReason, /trauma surgeon unverified/,
+    'Walajah is set aside for its surgeon record, the fact we can source');
+  assert.equal(/stale/.test(byId.district.gateReason), false, 'and not for an age the demo invented');
+  assert.equal(/CT unverified/.test(byId.city.gateReason), false, 'Kalaignar CT is evidenced, so nothing calls it unverified');
   // Ordinary auto-routed selection: the row says it is selected, and why it was eligible.
   assert.equal(byId.arogya.selected, true);
   assert.equal(byId.arogya.gatePass, true);
   assert.equal(byId.arogya.selectionKind, 'auto-routed');
   assert.equal(byId.arogya.reason, 'SELECTED — eligible · Eligible - capability evidenced by public record');
   assert.equal(byId.city.selected, false);
-  assert.equal(byId.city.reason, 'Hard gate FAIL: trauma surgeon unverified - no public confirmation');
-  assert.equal(state.routing.overrideOptions.some((o) => o.hospitalId === 'district'), false,
+  assert.match(byId.city.reason, /stale >6h/);
+  assert.equal(state.routing.overrideOptions.some((o) => o.hospitalId === 'city'), false,
     'the >6h stale hospital is not offered for override');
   await env.close();
 });
@@ -295,7 +296,7 @@ test('override to a fresh hospital works with the reason logged; >6h stale is re
   await demoChain(env);
   await env.call('PATCH', '/hospitals/arogya/capability', { role: 'hospital', body: { ct: false } });
 
-  const stale = await env.call('POST', '/dispatch/override', { role: 'dispatch', body: { hospitalId: 'district', reason: 'nearest' } });
+  const stale = await env.call('POST', '/dispatch/override', { role: 'dispatch', body: { hospitalId: 'city', reason: 'nearest' } });
   assert.equal(stale.status, 400);
   assert.equal(stale.body.error.code, 'STALE_HOSPITAL');
 
@@ -338,16 +339,17 @@ test('escalation with no reply: supervisor alarm + labelled stabilising auto-def
   assert.equal(state.escalation.status, 'timed-out');
   assert.equal(state.supervisorAlarm, true);
   assert.match(state.incident.overrideReason, /AUTODEFAULT after escalation timeout: stabilise-then-transfer, supervisor alarmed/);
-  assert.equal(state.incident.destinationId, 'metro', 'nearest fresh hospital (8m) is the stabilising default');
+  assert.equal(state.incident.destinationId, 'district',
+    'nearest fresh hospital (4.4m) is the stabilising default');
   // The selected row must say what it is; it must never read as plain 'Eligible'.
-  const cityRow = state.routing.evaluated.find((e) => e.hospitalId === 'metro');
+  const cityRow = state.routing.evaluated.find((e) => e.hospitalId === 'district');
   assert.equal(cityRow.selected, true);
   assert.equal(cityRow.gatePass, false);
   assert.equal(cityRow.selectionKind, 'auto-default');
   assert.equal(cityRow.selectedNotEligible, true);
-  assert.equal(cityRow.gateReason, 'Hard gate FAIL: trauma surgeon unverified, CT unverified');
+  assert.equal(cityRow.gateReason, 'Hard gate FAIL: trauma surgeon unverified - no public confirmation');
   assert.equal(cityRow.reason,
-    'SELECTED — auto-default, stabilise-then-transfer (gate not passed) · Hard gate FAIL: trauma surgeon unverified, CT unverified');
+    'SELECTED — auto-default, stabilise-then-transfer (gate not passed) · Hard gate FAIL: trauma surgeon unverified - no public confirmation');
   for (const row of state.routing.evaluated.filter((e) => e.selected)) {
     assert.notEqual(row.reason, 'Eligible', 'a selected row never reads as plain Eligible');
   }
@@ -455,7 +457,7 @@ test('reset returns the fresh seed, the demo replays twice, and acknowledge comp
     assert.equal(state.incident.destinationId, 'arogya');
     assert.equal(state.incident.status, 'acknowledged');
     assert.equal(state.preAlerts[0].status, 'acknowledged');
-    assert.equal(state.routing.destination.score, 55);
+    assert.equal(state.routing.destination.score, 37.75);
   }
   await env.close();
 });
@@ -522,11 +524,184 @@ test('SERIOUS through the API: gate-failing hospital is ranked, not excluded, an
   const state = (await env.call('GET', '/state?role=dispatch', { role: 'dispatch' })).body;
   assert.equal(state.triage.severity, 'SERIOUS');
   const byId = Object.fromEntries(state.routing.evaluated.map((e) => [e.hospitalId, e]));
-  // Sourced rows: arogya 90 - ETA 14x1.5=21 = 69. Metro 15 - 35 - 12 = -32. City 20 - 35 - 18 = -33.
-  assert.equal(byId.arogya.score, 69);
-  assert.equal(byId.metro.score, -32);
+  // Sourced rows on measured drives: arogya 90 - 20.9x1.5=31.35 = 58.65. Metro 15 - 35 - 48.7x1.5=73.05 = -93.05.
+  assert.equal(byId.arogya.score, 58.65);
+  assert.equal(byId.metro.score, -93.05);
   assert.equal(byId.metro.eligible, true);
   assert.equal(state.routing.destination.hospitalId, 'arogya');
-  assert.equal(state.routing.overrideOptions.length, 3, 'fresh hospitals only, stale District excluded');
+  assert.equal(state.routing.overrideOptions.length, 3, 'fresh hospitals only, stale Kalaignar excluded');
+  await env.close();
+});
+
+// ---------------------------------------------------------------------------
+// A case origin. The retrospective screen has to show a real drive from a real
+// crash site, so an incident can carry its own origin and the measured routing
+// set for it. The demo incident must keep the seeded demonstration ETAs exactly.
+// ---------------------------------------------------------------------------
+test('the demo incident drives are measured from the corridor origin, and a case brings its own', async () => {
+  const env = await boot();
+  await demoChain(env);
+  const demoState = (await env.call('GET', '/state?role=dispatch', { role: 'dispatch' })).body;
+  const demoEta = Object.fromEntries(demoState.routing.evaluated.map((e) => [e.hospitalId, e.etaMinutes]));
+  assert.deepEqual(demoEta, { city: 76.9, metro: 48.7, arogya: 20.9, district: 4.4 },
+    'the demo ETAs are the OSRM drives from data/routing/demo-corridor.csv, not constants');
+  assert.equal(demoState.incident.routingSet, 'demo-corridor');
+  assert.match(demoState.incident.routingProvenance.engine, /OSRM/);
+  assert.match(demoState.incident.location, /Walajah toll plaza/, 'the row names the point the drives were measured from');
+
+  const created = await env.call('POST', '/incidents', {
+    body: {
+      origin: { lat: 12.9382, lon: 79.3617, label: 'Walajah toll plaza, NH-48 (documented incident, 23 Aug 2025)' },
+      routingSet: 'retro-2025-08-23-walajah-toll',
+      caseRef: 'omni-bus overturn, 23 Aug 2025, Walajah toll plaza',
+      freshnessBasis: 'capability ages are not known for a 2025 case: this screen assumes the record was current at the time'
+    }
+  });
+  assert.equal(created.status, 201);
+  const token = created.body.incident.qrToken;
+  await env.call('POST', '/incidents/current/triage', {
+    body: { token, eye: 3, verbal: 1, motor: 2, severeBleeding: true, breathingDifficulty: false, multiplePatients: true, noHelmetOrSeatbelt: false, guideStepsDone: 4 }
+  });
+  const state = (await env.call('GET', '/state?role=dispatch', { role: 'dispatch' })).body;
+  const byId = Object.fromEntries(state.routing.evaluated.map((e) => [e.hospitalId, e]));
+  assert.equal(byId.district.etaMinutes, 4.4, 'Walajah is 5.3 km away');
+  assert.equal(byId.arogya.etaMinutes, 20.9, 'CMC Ranipet is 20.5 km down the same highway');
+  assert.equal(byId.metro.etaMinutes, 48.7);
+  assert.equal(byId.city.etaMinutes, 76.9);
+  assert.equal(state.routing.evaluated[0].etaSource, 'measured');
+  assert.equal(state.routing.destination.name, 'CMC Vellore Ranipet Campus',
+    'the nearest hospital fails the gate, so the router goes to the evidenced one');
+  assert.equal(state.incident.origin.lat, 12.9382);
+  assert.equal(state.incident.routingSet, 'retro-2025-08-23-walajah-toll');
+  assert.match(state.incident.routingProvenance.engine, /OSRM/);
+  assert.match(state.incident.freshnessBasis, /assumes the record was current/);
+  await env.close();
+});
+
+test('a case incident with an unknown routing set keeps the seeded ETAs rather than inventing drives', async () => {
+  const env = await boot();
+  const created = await env.call('POST', '/incidents', {
+    body: { origin: { lat: 12.9, lon: 79.3, label: 'test origin' }, routingSet: 'no-such-set' }
+  });
+  assert.equal(created.status, 201);
+  const token = created.body.incident.qrToken;
+  await env.call('POST', '/incidents/current/triage', {
+    body: { token, eye: 3, verbal: 1, motor: 2, severeBleeding: true, breathingDifficulty: false, multiplePatients: false, noHelmetOrSeatbelt: false, guideStepsDone: 4 }
+  });
+  const state = (await env.call('GET', '/state?role=dispatch', { role: 'dispatch' })).body;
+  const eta = Object.fromEntries(state.routing.evaluated.map((e) => [e.hospitalId, e.etaMinutes]));
+  assert.deepEqual(eta, { city: 76.9, metro: 48.7, arogya: 20.9, district: 4.4 },
+    'no measured drives exist for that set, so the seeded (measured) drives stand and nothing is interpolated');
+  await env.close();
+});
+
+test('a bad origin is rejected rather than silently ignored', async () => {
+  const env = await boot();
+  const bad = await env.call('POST', '/incidents', { body: { origin: { lat: 999, lon: 79 } } });
+  assert.equal(bad.status, 400);
+  const badSet = await env.call('POST', '/incidents', { body: { routingSet: 'Not A Slug' } });
+  assert.equal(badSet.status, 400);
+  await env.close();
+});
+
+test('a historical case does not inherit the demo seed\'s invented staleness', async () => {
+  const env = await boot();
+  const created = await env.call('POST', '/incidents', {
+    body: {
+      origin: { lat: 12.9382, lon: 79.3617, label: 'Walajah toll plaza' },
+      routingSet: 'retro-2025-08-23-walajah-toll',
+      freshnessBasis: 'capability ages are not known for a 2025 case: assumed current as at the crash'
+    }
+  });
+  const token = created.body.incident.qrToken;
+  await env.call('POST', '/incidents/current/triage', {
+    body: { token, eye: 3, verbal: 1, motor: 2, severeBleeding: true, breathingDifficulty: false, multiplePatients: true, noHelmetOrSeatbelt: false, guideStepsDone: 4 }
+  });
+  const state = (await env.call('GET', '/state?role=dispatch', { role: 'dispatch' })).body;
+  const byId = Object.fromEntries(state.routing.evaluated.map((e) => [e.hospitalId, e]));
+  assert.equal(byId.district.staleExcluded, false, 'Walajah is not excluded for an age nobody knows');
+  assert.equal(/stale/i.test(byId.district.reason), false);
+  assert.equal(byId.district.etaMinutes, 4.4);
+  assert.equal(byId.district.gatePass, false, 'it still fails the gate on the surgeon row, which is the real finding');
+  assert.match(byId.district.reason, /trauma surgeon unverified/);
+  assert.equal(state.routing.destination.name, 'CMC Vellore Ranipet Campus');
+  await env.close();
+});
+
+// ---------------------------------------------------------------------------
+// The retrospective case. Read-only, public, and its numbers must agree with
+// what the live router computes from the same pins and the same weights.
+// ---------------------------------------------------------------------------
+test('the Walajah case is served read-only, with the gate - not the score - choosing the destination', async () => {
+  const env = await boot();
+  const r = await env.call('GET', '/cases/walajah-2025');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.routing.selected.hospitalId, 'arogya');
+  assert.equal(r.body.routing.hospitals.length, 4);
+  const byId = Object.fromEntries(r.body.routing.hospitals.map((h) => [h.id, h]));
+  assert.equal(byId.district.eligible, false);
+  assert.match(byId.district.gateReason, /trauma surgeon/);
+  assert.ok(byId.district.score > byId.arogya.score,
+    'the gate-failed hospital scores higher than the selected one: the gate made the decision, not the score');
+  assert.equal(byId.district.score, 39.0);
+  assert.equal(byId.arogya.score, 37.75);
+  assert.equal(r.body.routing.deltaMinutes, 16.5);
+  assert.match(r.body.label, /RETROSPECTIVE/);
+  assert.match(r.body.label, /NO ONE USED THE SYSTEM IN THIS INCIDENT/);
+  const body = JSON.stringify(r.body).toLowerCase();
+  for (const forbidden of ['should have', 'failed to', 'mistake', 'error']) {
+    assert.equal(body.includes(forbidden), false, `the case must not say "${forbidden}"`);
+  }
+  assert.equal((await env.call('GET', '/cases/unknown')).status, 404);
+  assert.equal((await env.call('GET', '/cases/Not%20A%20Case')).status, 404);
+  await env.close();
+});
+
+test('the case numbers are the same ones the live router computes from those pins', async () => {
+  const env = await boot();
+  const fixture = (await env.call('GET', '/cases/walajah-2025')).body;
+  const origin = fixture.incident.origin;
+  await env.call('POST', '/incidents', {
+    body: {
+      origin: { lat: origin.lat, lon: origin.lon, label: 'Walajah toll plaza' },
+      routingSet: 'retro-2025-08-23-walajah-toll',
+      freshnessBasis: fixture.freshnessLine
+    }
+  });
+  const st = (await env.call('GET', '/state?role=dispatch', { role: 'dispatch' })).body;
+  const token = st.incident.qrToken;
+  await env.call('POST', '/incidents/current/triage', {
+    body: { token, eye: 3, verbal: 1, motor: 2, severeBleeding: true, breathingDifficulty: false, multiplePatients: true, noHelmetOrSeatbelt: false, guideStepsDone: 4 }
+  });
+  const state = (await env.call('GET', '/state?role=dispatch', { role: 'dispatch' })).body;
+  const live = Object.fromEntries(state.routing.evaluated.map((e) => [e.hospitalId, e]));
+  for (const h of fixture.routing.hospitals) {
+    assert.equal(live[h.id].etaMinutes, h.etaMinutes, `${h.id} ETA matches the fixture`);
+    assert.equal(live[h.id].score, h.score, `${h.id} score matches the fixture`);
+    assert.equal(live[h.id].gatePass, h.eligible, `${h.id} gate result matches the fixture`);
+  }
+  assert.equal(state.routing.destination.hospitalId, fixture.routing.selected.hospitalId);
+  await env.close();
+});
+
+test('demo age edit: the selected record goes past 6h, the destination is withdrawn, and confirming brings it back', async () => {
+  const env = await boot();
+  await demoChain(env);
+  const before = (await env.call('GET', '/state?role=dispatch', { role: 'dispatch' })).body;
+  assert.equal(before.routing.destination.hospitalId, 'arogya', 'the evidenced hospital is selected first');
+
+  const aged = await env.call('PATCH', '/hospitals/arogya/capability', { role: 'hospital', body: { demoAgeHours: 7 } });
+  assert.equal(aged.status, 200);
+  const state = aged.body;
+  assert.equal(state.routing.destination, null, 'a record past six hours cannot hold the destination');
+  assert.equal(state.incident.destinationPending, true, 'the case goes back to PENDING for a human');
+  assert.equal(state.incident.ambulanceId, 'AMB-07', 'the ambulance still rolls');
+  assert.equal(state.preAlerts[0].status, 'cancelled', 'the previous pre-alert is cancelled first');
+  const row = state.routing.evaluated.find((e) => e.hospitalId === 'arogya');
+  assert.match(row.gateReason, /stale >6h/);
+  assert.ok(state.apiLog.some((l) => /DEMO set the record 7h old/.test(l.summary)), 'the audit log records the demo action, not a facility confirmation');
+
+  const confirmed = await env.call('PATCH', '/hospitals/arogya/capability', { role: 'hospital', body: {} });
+  assert.equal(confirmed.body.routing.destination.hospitalId, 'arogya', 'confirming the record brings the destination back');
   await env.close();
 });

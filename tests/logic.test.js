@@ -7,7 +7,8 @@ const H = 3600 * 1000;
 const now = Date.now();
 function hospital(over = {}) {
   return {
-    id: 'h', name: 'H', etaMinutes: 10, traumaSurgeon: true, ct: true, icuBeds: 2, ventilators: 2,
+    id: 'h', name: 'H', etaMinutes: 10, traumaSurgeon: true, ct: true,
+    surgeonBasis: 'documented', ctBasis: 'documented', icuBeds: 2, ventilators: 2,
     lastConfirmedAt: now - 0.2 * H, bloodStock: { 'O+': 6 }, ...over
   };
 }
@@ -72,7 +73,7 @@ test('Section 5.3: seed CRITICAL O+ scores are exactly 84, 76.5, 56, 15.5', () =
   assert.match(byId.metro.gateReason, /no CT/);
   assert.equal(byId.district.gate, 'fail');
   assert.match(byId.district.gateReason, /stale >6h/);
-  assert.match(byId.arogya.breakdown, /surgeon \+40, CT \+30, ICU 3 \+15, ventilator \+5, O\+ blood 6u \+24, ETA 12m -30/);
+  assert.match(byId.arogya.breakdown, /surgeon \+40 \(evidenced\), CT \+30 \(evidenced\), ICU 3 \+15, ventilator \+5, O\+ blood 6u \+24, ETA 12m -30/);
 });
 
 test('SERIOUS soft gate is -35, not exclusion', () => {
@@ -189,6 +190,49 @@ test('ETA ceiling: a CRITICAL patient is not routed past 45 minutes without a hu
   assert.equal(r2.blocked, true);
   const r3 = L.evaluateRouting([hospital({ id: 'mid', etaMinutes: 50 })], serious, 'O+', now);
   assert.equal(r3.blocked, false, '50 minutes is inside the SERIOUS ceiling');
+});
+
+test('the ETA ceiling removes a candidate; it does not veto the whole table', () => {
+  const tri = L.computeTriage({ eye: 3, verbal: 1, motor: 2, severeBleeding: true }); // CRITICAL, 45-min ceiling
+  // The better-stocked hospital is 47 minutes away, past the ceiling. A lighter one is 45
+  // minutes away, inside it. The router must take the one inside the ceiling rather than
+  // stop: an out-of-reach hospital is not a reason to route nobody.
+  const far = hospital({ id: 'far', etaMinutes: 47, bloodStock: { 'O+': 6 } });
+  const near = hospital({ id: 'near', etaMinutes: 45, bloodStock: { 'O+': 0 } });
+
+  const r = L.evaluateRouting([far, near], tri, 'O+', now);
+  const farRow = r.evaluated.find((e) => e.hospitalId === 'far');
+  const nearRow = r.evaluated.find((e) => e.hospitalId === 'near');
+  assert.ok(farRow.score > nearRow.score, 'the far hospital still ranks higher on score');
+  assert.equal(farRow.etaMinutes > r.ceiling.minutes, true, 'and it is past the ceiling');
+  assert.equal(r.blocked, false, 'a nearer eligible hospital inside the ceiling is still a destination');
+  assert.equal(r.destination.hospitalId, 'near');
+  assert.equal(r.ceiling.exceeded, false);
+  assert.equal(r.ceiling.bestCandidate.hospitalId, 'near');
+  assert.ok(r.overrideOptions.some((o) => o.hospitalId === 'far'), 'the far one stays available for a reasoned override');
+
+  // Every eligible hospital past the ceiling is still a stop, with the top-ranked named.
+  const r2 = L.evaluateRouting([hospital({ id: 'far', etaMinutes: 79 })], tri, 'O+', now);
+  assert.equal(r2.blocked, true);
+  assert.equal(r2.ceiling.exceeded, true);
+  assert.match(r2.blockedReason, /79 min away/);
+});
+
+test('a capability marked yes with no evidence basis earns nothing and cannot pass the gate', () => {
+  const tri = L.computeTriage({ eye: 3, verbal: 1, motor: 2, severeBleeding: true }); // CRITICAL
+  // "assumption" was a second label for no evidence, and it used to score +40 and pass the
+  // gate. There is no assumed path now: it behaves like unverified.
+  const assumed = hospital({ id: 'assumed', etaMinutes: 10, surgeonBasis: 'assumption', ctBasis: 'assumption' });
+  const noBasis = hospital({ id: 'nobasis', etaMinutes: 12, surgeonBasis: undefined, ctBasis: undefined });
+  const evidenced = hospital({ id: 'evidenced', etaMinutes: 40 });
+
+  const r = L.evaluateRouting([assumed, noBasis, evidenced], tri, 'O+', now);
+  const row = (id) => r.evaluated.find((e) => e.hospitalId === id);
+  assert.equal(row('assumed').gate, 'fail', 'an assumed capability does not pass the gate');
+  assert.match(row('assumed').breakdown, /no evidence basis: not scored/);
+  assert.equal(/\+40/.test(row('assumed').breakdown), false, 'and it earns no surgeon points');
+  assert.equal(row('nobasis').gate, 'fail', 'a yes with no stated basis is not evidence either');
+  assert.equal(r.destination.hospitalId, 'evidenced', 'the only evidenced hospital is the destination');
 });
 
 test('unverified capability fails the CRITICAL gate and never claims absence', () => {
