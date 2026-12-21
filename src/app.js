@@ -2,10 +2,12 @@
 // Golden Hour OS backend: Section 11 API contract, Section 12 behaviour.
 // Role shaping, hard rules and idempotency live here; pure maths lives in logic.js.
 const path = require('node:path');
+const fs = require('node:fs');
 const express = require('express');
 const cors = require('cors');
 const { openDb, reset: resetDb, ensureSeed, SEED_HOSPITALS, SEED_HOSPITAL_META, DEMO_FRESHNESS } = require('./db');
 const L = require('./logic');
+const geo = require('./geo');
 const { hashPassword, verifyPassword, signToken, verifyToken } = require('./auth');
 
 const ROLES = ['bystander', 'dispatch', 'hospital', 'admin'];
@@ -93,6 +95,11 @@ function createApp(opts = {}) {
     if (!inc) return null;
     return {
       id: inc.id, detectedAt: inc.detected_at, qrOpenedAt: inc.qr_opened_at, location: inc.location,
+      origin: inc.origin_lat == null ? null : { lat: inc.origin_lat, lon: inc.origin_lon, label: inc.origin_label },
+      routingSet: inc.routing_set || null,
+      routingProvenance: geo.provenanceForSet(inc.routing_set),
+      caseRef: inc.case_ref || null,
+      freshnessBasis: inc.freshness_basis || null,
       mechanism: inc.mechanism, patientAge: inc.patient_age, bloodGroup: inc.blood_group, status: inc.status,
       ambulanceId: inc.ambulance_id, destinationId: inc.destination_id,
       destinationPending: Boolean(inc.destination_pending), guideStepsDone: inc.guide_steps_done,
@@ -136,7 +143,7 @@ function createApp(opts = {}) {
     const tri = getTriage(inc.id);
     if (!tri) return null;
     const now = Date.now();
-    const hospitals = hospitalsFull(now);
+    const hospitals = hospitalsForIncident(now, inc);
     const result = L.evaluateRouting(hospitals, tri, inc.blood_group, now);
     db.prepare('INSERT INTO routing_decisions (incident_id, decided_at, blocked, destination_id, evaluated, how) VALUES (?, ?, ?, ?, ?, ?)')
       .run(inc.id, now, result.blocked ? 1 : 0, result.destination ? result.destination.hospitalId : null, JSON.stringify(result.evaluated), how);
@@ -192,10 +199,34 @@ function createApp(opts = {}) {
     }
   }
 
+  // A case can carry a measured routing set: the drive from that crash origin to each
+  // hospital, produced by a road engine and recorded with its provenance. When it does,
+  // those ETAs replace the seeded demonstration ones for this incident only. When it does
+  // not, the demo path is untouched.
+  function hospitalsForIncident(now, inc) {
+    const hospitals = hospitalsFull(now);
+    if (!inc || !inc.routing_set) return hospitals;
+    const measured = geo.etasForSet(inc.routing_set);
+    if (!measured) return hospitals;
+    // A historical case cannot inherit the demo seed's invented ages: excluding a hospital
+    // for being "7.5 hours stale" when the record's real age is unknown would decide the
+    // case on an artifact. When the case carries a freshness basis, every row is treated as
+    // current as at the crash and the screen prints the assumption instead of an age.
+    const basisAt = inc.freshness_basis ? inc.detected_at : null;
+    return hospitals.map((h) => {
+      const withEta = measured[h.id]
+        ? { ...h, etaMinutes: measured[h.id].minutes, etaKm: measured[h.id].km, etaSource: 'measured', etaEngine: measured[h.id].engine }
+        : { ...h, etaSource: 'none' };
+      if (basisAt == null) return withEta;
+      return { ...withEta, lastConfirmedAt: basisAt, freshnessNote: inc.freshness_basis, freshnessAssumed: true };
+    });
+  }
+
   function buildSnapshot(role, ctx = {}) {
     const now = Date.now();
     tickEscalation(now);
-    const hospitals = hospitalsFull(now);
+    const incForEtas = getCurrentIncident();
+    const hospitals = hospitalsForIncident(now, incForEtas);
     const inc = getCurrentIncident();
     const tri = inc ? getTriage(inc.id) : null;
     const ambulances = db.prepare('SELECT * FROM ambulances ORDER BY eta_minutes ASC').all()
@@ -247,6 +278,7 @@ function createApp(opts = {}) {
           traumaSurgeon: cap.traumaSurgeon === 'yes', ct: cap.ct === 'yes',
           corridorNote: cap.corridorNote || null,
           source: cap.source || null, surgeonBasis: cap.surgeonBasis || null, ctBasis: cap.ctBasis || null,
+          etaSource: cap.etaSource || 'seed', etaKm: cap.etaKm == null ? null : cap.etaKm, etaEngine: cap.etaEngine || null,
           traumaSurgeonState: cap.traumaSurgeon, ctState: cap.ct,
           icuBeds: cap.icuBeds, ventilators: cap.ventilators
         };
@@ -491,11 +523,35 @@ function createApp(opts = {}) {
       token = `${asked || 'qr'}-${suffix}`;
       if (suffix > 99) return fail(res, 409, 'TOKEN_EXHAUSTED', 'Too many incidents on this sticker.');
     }
-    db.prepare(`INSERT INTO incidents (id, detected_at, qr_opened_at, location, mechanism, patient_age, blood_group, status, qr_token, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(id, now, now, 'NH-48 km 112 (simulated GPS)', 'two-wheeler crash (simulated)',
-        'not collected (demo)', 'O+', 'detected', token, now);
-    audit(req.auth.role || 'public', 'incidents', `Incident ${id} created at NH-48 km 112, sticker ${token}`);
+    // A case can name its own origin and the measured routing set for that origin. A demo
+    // incident sends neither, so it gets the corridor point the demo drives are measured
+    // from: the same origin the seeded ETAs came from, named on the row a reader sees.
+    const origin = body.origin && typeof body.origin === 'object' ? body.origin
+      : { lat: geo.DEMO_ORIGIN.lat, lon: geo.DEMO_ORIGIN.lon, label: geo.DEMO_ORIGIN.label };
+    let originLat = null;
+    let originLon = null;
+    let originLabel = null;
+    if (origin) {
+      originLat = Number(origin.lat);
+      originLon = Number(origin.lon);
+      if (!Number.isFinite(originLat) || originLat < -90 || originLat > 90
+        || !Number.isFinite(originLon) || originLon < -180 || originLon > 180) {
+        return fail(res, 400, 'BAD_ORIGIN', 'origin must carry numeric lat (-90..90) and lon (-180..180).');
+      }
+      originLabel = String(origin.label || '').slice(0, 160) || null;
+    }
+    const routingSet = body.routingSet ? String(body.routingSet) : geo.DEMO_ORIGIN.routingSet;
+    if (routingSet && !/^[a-z0-9][a-z0-9-]{2,60}$/.test(routingSet)) {
+      return fail(res, 400, 'BAD_ROUTING_SET', 'routingSet must be a lower-case slug (letters, digits, dashes).');
+    }
+    const caseRef = body.caseRef ? String(body.caseRef).slice(0, 160) : null;
+    const freshnessBasis = body.freshnessBasis ? String(body.freshnessBasis).slice(0, 240) : null;
+    const location = originLabel || geo.DEMO_ORIGIN.label;
+    db.prepare(`INSERT INTO incidents (id, detected_at, qr_opened_at, location, mechanism, patient_age, blood_group, status, qr_token, created_at, origin_lat, origin_lon, origin_label, routing_set, case_ref, freshness_basis)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, now, now, location, caseRef ? 'case replay (documented incident)' : 'two-wheeler crash (simulated)',
+        'not collected (demo)', 'O+', 'detected', token, now, originLat, originLon, originLabel, routingSet, caseRef, freshnessBasis);
+    audit(req.auth.role || 'public', 'incidents', `Incident ${id} created at ${location}, sticker ${token}${routingSet ? `, routing set ${routingSet}` : ''}`);
     res.status(201).json(buildSnapshot(req.auth.role || 'dispatch', { hospitalId: req.auth.hospitalId }));
   });
 
@@ -669,12 +725,26 @@ function createApp(opts = {}) {
     }
     // Nobody at a hospital confirmed a demo save. A signed-in staff member is a real save;
     // anything else is the demo console writing a value, and says so.
+    // A demo control may age the record instead of refreshing it, so the ageing rule can be
+    // seen operating. It moves the same timestamp a facility save writes, and the router then
+    // does exactly what it does for any other edit. The audit line says it was a demo action.
+    const demoAgeHours = body.demoAgeHours === undefined || body.demoAgeHours === null ? null : Number(body.demoAgeHours);
+    if (demoAgeHours !== null && (!Number.isFinite(demoAgeHours) || demoAgeHours < 0 || demoAgeHours > 24)) {
+      return fail(res, 400, 'BAD_DEMO_AGE', 'demoAgeHours must be a number between 0 and 24.');
+    }
+    const confirmedAt = demoAgeHours === null ? Date.now() : Date.now() - Math.round(demoAgeHours * 36e5);
     const confirmedBy = String(body.confirmedBy || (req.auth.via === 'jwt'
       ? `${req.auth.role === 'hospital' ? 'Hospital staff' : 'Admin'} (signed in)`
-      : `a demo save from the ${req.auth.role} console, not a facility confirmation`));
+      : demoAgeHours === null
+        ? `a demo save from the ${req.auth.role} console, not a facility confirmation`
+        : `a demo age edit from the ${req.auth.role} console, not a facility confirmation`));
     db.prepare('UPDATE hospital_capability SET trauma_surgeon = ?, ct = ?, icu_beds = ?, ventilators = ?, last_confirmed_at = ?, last_confirmed_by = ? WHERE hospital_id = ?')
-      .run(next.traumaSurgeon, next.ct, next.icuBeds, next.ventilators, Date.now(), confirmedBy, id);
-    audit(req.auth.role, 'hospitals/capability', `${hospital.name}: surgeon ${next.traumaSurgeon}, CT ${next.ct}, ICU ${next.icuBeds}, vent ${next.ventilators}, freshness reset`);
+      .run(next.traumaSurgeon, next.ct, next.icuBeds, next.ventilators, confirmedAt, confirmedBy, id);
+    if (demoAgeHours === null) {
+      audit(req.auth.role, 'hospitals/capability', `${hospital.name}: surgeon ${next.traumaSurgeon}, CT ${next.ct}, ICU ${next.icuBeds}, vent ${next.ventilators}, freshness reset`);
+    } else {
+      audit(req.auth.role, 'hospitals/demo-age', `${hospital.name}: DEMO set the record ${demoAgeHours}h old (a demo control, not a facility action); surgeon ${next.traumaSurgeon}, CT ${next.ct} unchanged`);
+    }
 
     const inc = getCurrentIncident();
     if (inc && getTriage(inc.id)) {
@@ -701,6 +771,21 @@ function createApp(opts = {}) {
     db.prepare("UPDATE incidents SET status = 'acknowledged' WHERE id = ?").run(inc.id);
     audit('hospital', 'pre-alert/ack', `${(SEED_HOSPITALS.find((h) => h.id === id) || {}).name || id} acknowledged the ATMIST pre-alert for ${inc.id}`);
     res.json(buildSnapshot('hospital', { hospitalId: id, stripOtherHospitals: req.auth.via === 'jwt' }));
+  });
+
+  // A retrospective case is a read-only public page: one fixture file, served as it is.
+  // It touches no incident, no hospital and no capability row, and it cannot be written to.
+  const CASE_DIR = path.join(__dirname, '..', 'public', 'app', 'cases');
+  const caseCache = new Map();
+  router.get('/cases/:id', (req, res) => {
+    const id = String(req.params.id || '');
+    if (!/^[a-z0-9][a-z0-9-]{2,60}$/.test(id)) return fail(res, 404, 'NO_CASE', 'No such case.');
+    if (!caseCache.has(id)) {
+      const file = path.join(CASE_DIR, `${id}.json`);
+      if (!fs.existsSync(file)) return fail(res, 404, 'NO_CASE', 'No such case.');
+      caseCache.set(id, JSON.parse(fs.readFileSync(file, 'utf8')));
+    }
+    res.json(caseCache.get(id));
   });
 
   // The contract is served at the root (our tests, our own page) and under /api

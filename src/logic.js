@@ -6,6 +6,14 @@ const HOUR_MS = 3600 * 1000;
 const STALE_PENALTY_HOURS = 2;
 const STALE_EXCLUDE_HOURS = 6;
 
+// The freshness window against the confirmation interval. A facility confirms its own
+// capability at shift change and again at a mid-shift check, so no two confirmations are
+// more than four hours apart and a row can never age past this window while the facility is
+// open. That is what keeps the six-hour rule from emptying the table: without the mid-shift
+// check, an eight-hour shift leaves two hours where every row is excluded and a CRITICAL
+// patient routes to nothing. The window is the rule; the confirmation protocol is what
+// makes it safe.
+
 // 5.2b ETA ceiling: a hard limit on the transport leg, not a preference.
 // Basis: the golden hour is the accepted window for definitive care after major trauma
 // (ATLS treats the first hour after injury as the decisive one). Scene time and hospital
@@ -105,12 +113,22 @@ function scoreHospital(hospital, triage, bloodGroup, now) {
 
   const parts = [];
   let capability = 0;
-  const assumedSurgeon = surgeonState === 'yes' && hospital.surgeonBasis === 'assumption';
-  const assumedCt = ctState === 'yes' && hospital.ctBasis === 'assumption';
-  const evidencedSurgeon = surgeonState === 'yes' && hospital.surgeonBasis === 'documented';
-  const evidencedCt = ctState === 'yes' && hospital.ctBasis === 'documented';
-  if (surgeonState === 'yes') { capability += 40; parts.push(assumedSurgeon ? 'surgeon +40 (assumed, not evidenced)' : evidencedSurgeon ? 'surgeon +40 (evidenced)' : 'surgeon +40'); }
-  if (ctState === 'yes') { capability += 30; parts.push(assumedCt ? 'CT +30 (assumed, not evidenced)' : evidencedCt ? 'CT +30 (evidenced)' : 'CT +30'); }
+  // A capability is evidence only when the record says where it came from: the value 'yes'
+  // with a basis of 'documented' (a cited public source) or 'facility confirmation' (the
+  // facility itself confirmed it in this session). There is no assumed path. A run
+  // assumption earns no points and cannot pass the gate, because an assumption is exactly
+  // what the gate exists to stop; a 'yes' with no stated basis is treated the same way. If
+  // someone reintroduces an assumed value, it fails in the safe direction instead of
+  // silently outranking an unverified row.
+  const EVIDENCE_BASES = ['documented', 'facility confirmation'];
+  const evidencedSurgeon = surgeonState === 'yes' && EVIDENCE_BASES.includes(hospital.surgeonBasis);
+  const evidencedCt = ctState === 'yes' && EVIDENCE_BASES.includes(hospital.ctBasis);
+  const unevidencedSurgeon = surgeonState === 'yes' && !evidencedSurgeon;
+  const unevidencedCt = ctState === 'yes' && !evidencedCt;
+  if (evidencedSurgeon) { capability += 40; parts.push('surgeon +40 (evidenced)'); }
+  else if (unevidencedSurgeon) parts.push('surgeon marked yes, no evidence basis: not scored');
+  if (evidencedCt) { capability += 30; parts.push('CT +30 (evidenced)'); }
+  else if (unevidencedCt) parts.push('CT marked yes, no evidence basis: not scored');
   if (hospital.icuBeds > 0) { capability += 15; parts.push(`ICU ${hospital.icuBeds} +15`); }
   if (hospital.ventilators > 0) { capability += 5; parts.push(`ventilator +5`); }
   if (bloodPoints > 0) { capability += bloodPoints; parts.push(`${bloodGroup} blood ${units}u +${bloodPoints}`); }
@@ -118,11 +136,12 @@ function scoreHospital(hospital, triage, bloodGroup, now) {
   if (parts.length === 0) parts.push('no capability points');
 
   const severity = triage.severity;
-  // "missing" is anything the gate cannot vouch for, which includes unverified.
-  const missingSurgeon = surgeonState !== 'yes';
-  const missingCt = ctState !== 'yes';
-  const unverifiedSurgeon = surgeonState === 'unverified';
-  const unverifiedCt = ctState === 'unverified';
+  // "missing" is anything the gate cannot vouch for: unverified, no, or a yes with no
+  // evidence basis behind it.
+  const missingSurgeon = !evidencedSurgeon;
+  const missingCt = !evidencedCt;
+  const unverifiedSurgeon = surgeonState === 'unverified' || unevidencedSurgeon;
+  const unverifiedCt = ctState === 'unverified' || unevidencedCt;
 
   // Rule 4: SERIOUS soft gate is a -35 penalty, never exclusion.
   if (severity === SERIOUS && (missingSurgeon || missingCt)) {
@@ -155,7 +174,7 @@ function scoreHospital(hospital, triage, bloodGroup, now) {
       gateReason = `Hard gate FAIL: ${unverifiedSurgeon ? 'trauma surgeon unverified' : 'no trauma surgeon'}, ${unverifiedCt ? 'CT unverified' : 'no CT'}`;
     } else if (missingCt) gateReason = `Hard gate FAIL: ${unverifiedCt ? 'CT unverified - no public confirmation' : 'no CT'}`;
     else if (missingSurgeon) gateReason = `Hard gate FAIL: ${unverifiedSurgeon ? 'trauma surgeon unverified - no public confirmation' : 'no trauma surgeon'}`;
-    else gateReason = (assumedSurgeon || assumedCt) ? 'Eligible - capability assumed for this run, not evidenced' : 'Eligible - capability evidenced by public record';
+    else gateReason = 'Eligible - capability evidenced by public record';
   } else {
     eligible = !excluded;
     gate = eligible ? 'pass' : 'fail';
@@ -192,17 +211,22 @@ function evaluateRouting(hospitals, triage, bloodGroup, now = Date.now(), opts =
   const eligible = evaluated.filter((e) => e.eligible);
   // Rank by score, then by the shorter ETA on a tie.
   eligible.sort((a, b) => (b.score - a.score) || (a.etaMinutes - b.etaMinutes));
-  const best = eligible.length ? eligible[0] : null;
   const nearestEligible = eligible.length
     ? eligible.slice().sort((a, b) => (a.etaMinutes - b.etaMinutes) || (b.score - a.score))[0]
     : null;
 
-  // Rule 1b: the ETA ceiling. A hospital past the ceiling is not a destination the router
-  // may pick on its own; the choice goes to a human with the reason on screen.
+  // Rule 1b: the ETA ceiling filters the candidates BEFORE ranking. A hospital past the
+  // ceiling cannot be the destination, but one inside it still can, even when the
+  // top-scoring hospital is outside: the ceiling removes a candidate, it does not veto the
+  // whole table. Only when every eligible hospital is past the ceiling does the router stop
+  // and hand the choice to a human with the reason on screen.
   const ceilingMinutes = etaCeilingFor(triage.severity);
   const ceilingApplies = opts.etaCeiling !== false;
-  const ceilingExceeded = Boolean(ceilingApplies && best && best.etaMinutes > ceilingMinutes);
-  const destination = best && !ceilingExceeded ? best : null;
+  const withinCeiling = ceilingApplies ? eligible.filter((e) => e.etaMinutes <= ceilingMinutes) : eligible;
+  const topRanked = eligible.length ? eligible[0] : null;
+  const best = withinCeiling.length ? withinCeiling[0] : null;
+  const ceilingExceeded = Boolean(ceilingApplies && !best && topRanked);
+  const destination = best;
 
   // Rule 6: the override list is every FRESH hospital, including gate-failing ones. >6h stale never appears.
   const overrideOptions = evaluated
@@ -221,9 +245,9 @@ function evaluateRouting(hospitals, triage, bloodGroup, now = Date.now(), opts =
   let blockedReason = null;
   if (blocked) {
     if (ceilingExceeded) {
-      blockedReason = `ETA ceiling: the best eligible hospital (${best.name}) is ${best.etaMinutes} min away, `
+      blockedReason = `ETA ceiling: the best eligible hospital (${topRanked.name}) is ${topRanked.etaMinutes} min away, `
         + `over the ${ceilingMinutes}-minute ceiling for ${triage.severity}.`
-        + (nearestEligible && nearestEligible.hospitalId !== best.hospitalId
+        + (nearestEligible && nearestEligible.hospitalId !== topRanked.hospitalId
           ? ` The nearest eligible hospital is ${nearestEligible.name} at ${nearestEligible.etaMinutes} min.`
           : '')
         + ' Stabilise-then-transfer needs a dispatcher override with a recorded reason, or escalation.';
@@ -246,8 +270,10 @@ function evaluateRouting(hospitals, triage, bloodGroup, now = Date.now(), opts =
       minutes: ceilingMinutes,
       applied: ceilingApplies,
       exceeded: ceilingExceeded,
-      bestCandidate: best
-        ? { hospitalId: best.hospitalId, name: best.name, etaMinutes: best.etaMinutes, score: best.score, gate: best.gate }
+      // The chosen candidate when one is inside the ceiling, otherwise the top-ranked
+      // hospital that the ceiling removed.
+      bestCandidate: (best || topRanked)
+        ? { hospitalId: (best || topRanked).hospitalId, name: (best || topRanked).name, etaMinutes: (best || topRanked).etaMinutes, score: (best || topRanked).score, gate: (best || topRanked).gate }
         : null,
       nearestEligible: nearestEligible
         ? { hospitalId: nearestEligible.hospitalId, name: nearestEligible.name, etaMinutes: nearestEligible.etaMinutes }

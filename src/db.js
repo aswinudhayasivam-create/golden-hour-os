@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 const { hashPassword } = require('./auth');
+const geo = require('./geo');
 
 const HOUR = 3600 * 1000;
 
@@ -22,29 +23,44 @@ const HOUR = 3600 * 1000;
 // corridor publishes a confirmation timestamp, so the row says so where a reader can see it.
 const DEMO_FRESHNESS = 'demonstration freshness - not a facility confirmation';
 
+// The four hospital ETAs are the measured drives in data/routing/demo-corridor.csv, read at
+// seed time. There is no constant fallback: a missing or partial set stops the service
+// rather than showing a made-up minute on the router table.
+const DEMO_ETAS = geo.etasForSet(geo.DEMO_ORIGIN.routingSet) || {};
+for (const id of ['city', 'metro', 'arogya', 'district']) {
+  if (!DEMO_ETAS[id]) {
+    throw new Error(`data/routing/${geo.DEMO_ORIGIN.routingSet}.csv has no measured drive for ${id}`);
+  }
+}
+
 const ZERO_BLOOD = { 'O+': 0, 'O-': 0, 'A+': 0, 'A-': 0, 'B+': 0, 'B-': 0, 'AB+': 0, 'AB-': 0 };
 
+// Capability ages are demonstration values, and they are set so that no decision on the
+// router table turns on them: every row that could be the destination is inside the window.
+// Walajah is set aside for the surgeon record, which is sourced, not for an age we made up.
+// Kalaignar keeps a stale age so the freshness rule is visible on screen, and it fails the
+// capability gate on its own record either way.
 const SEED_HOSPITALS = [
-  { id: 'city', name: 'Kalaignar Centenary Super Speciality Hospital', etaMinutes: 12, x: 22, y: 30,
-    traumaSurgeon: 'unverified', ct: 'yes', icuBeds: 50, ventilators: 1, ageHours: 0.4,
+  { id: 'city', name: 'Kalaignar Centenary Super Speciality Hospital', etaMinutes: DEMO_ETAS.city.minutes, x: 22, y: 30,
+    traumaSurgeon: 'unverified', ct: 'yes', icuBeds: 50, ventilators: 1, ageHours: 7.5,
     confirmedBy: DEMO_FRESHNESS, bloodStock: { ...ZERO_BLOOD },
     source: 'DMRHS and DIPR (S7, S8); PWD Policy Note 2024-25 (S24)', surgeonBasis: 'unverified', ctBasis: 'documented', bloodStockPublished: false,
     note: '1,000 beds and 15 operating theatres published; 50 ICU beds at the first anniversary. Block C is described in the PWD Policy Note 2024-25 as equipped with investigations including CT and MRI. No trauma service designation and no named trauma surgeon found, so the surgeon row stays unverified.' },
-  { id: 'metro', name: 'Government Hospital Sriperumbudur', etaMinutes: 8, x: 68, y: 24,
+  { id: 'metro', name: 'Government Hospital Sriperumbudur', etaMinutes: DEMO_ETAS.metro.minutes, x: 68, y: 24,
     traumaSurgeon: 'unverified', ct: 'unverified', icuBeds: 50, ventilators: 0, ageHours: 1.0,
     confirmedBy: DEMO_FRESHNESS, bloodStock: { ...ZERO_BLOOD },
     source: 'DIPR (S5), Dinakaran (S20)', surgeonBasis: 'unverified', ctBasis: 'unverified', bloodStockPublished: false,
     note: '50-bed critical care block opened 18 Nov 2026 with accident wards, an emergency OT, laboratory, blood storage and dialysis. A CT facility was sanctioned in Dec 2024, G.O.(Ms) No.396 dated 06.12.2024, Rs 3.22 crore; a sanction is not a scanner in service and the directorate facility page lists none, so CT stays unverified. No public record of a trauma surgeon was found.' },
-  { id: 'arogya', name: 'CMC Vellore Ranipet Campus', etaMinutes: 14, x: 80, y: 72,
+  { id: 'arogya', name: 'CMC Vellore Ranipet Campus', etaMinutes: DEMO_ETAS.arogya.minutes, x: 80, y: 72,
     traumaSurgeon: 'yes', ct: 'yes', icuBeds: 1, ventilators: 1, ageHours: 0.2,
     confirmedBy: DEMO_FRESHNESS, bloodStock: { ...ZERO_BLOOD },
     source: 'CMC Vellore Year Book 2025-26 (S22); The Hindu 07.11.2022 (S23)', surgeonBasis: 'documented', ctBasis: 'documented', bloodStockPublished: false,
     corridorNote: 'about 11 km past the corridor\'s western end, not a corridor facility',
     note: 'Documented Level 1 trauma care: dedicated ambulance entry, six trauma operating theatres, 24-hour on-site trauma teams and a 128-slice CT scanner (CMC Year Book 2025-26). The trauma centre head, general surgeon Dr Sukria Nayak, is named in The Hindu, 7 November 2022.' },
-  { id: 'district', name: 'Government Head Quarters Hospital Walajah', etaMinutes: 15, x: 35, y: 82,
-    traumaSurgeon: 'unverified', ct: 'yes', icuBeds: 1, ventilators: 2, ageHours: 7.5,
+  { id: 'district', name: 'Government Head Quarters Hospital Walajah', etaMinutes: DEMO_ETAS.district.minutes, x: 35, y: 82,
+    traumaSurgeon: 'unverified', ct: 'yes', icuBeds: 1, ventilators: 2, ageHours: 0.9,
     confirmedBy: DEMO_FRESHNESS, bloodStock: { ...ZERO_BLOOD },
-    source: 'DMRHS facility page (S25)', surgeonBasis: 'unverified', ctBasis: 'documented', bloodStockPublished: false,
+    source: 'DMRHS facility page (S1; S25)', surgeonBasis: 'unverified', ctBasis: 'documented', bloodStockPublished: false,
     note: '330 beds; the DMRHS facility page lists CT SCAN, and CT is described there in 2025 and 2026 reporting. Blood bank, ventilator, laboratory and 108 ambulance published. The only staffing document found lists the general surgery post under specialty vacancy, which evidences nothing either way, so the surgeon row stays unverified.' }
 ];
 
@@ -80,7 +96,15 @@ function openDb(dbPath) {
   // ReferenceError and the migration never ran on a real file.
   for (const ddl of [
     'ALTER TABLE incidents ADD COLUMN extra_ambulance INTEGER NOT NULL DEFAULT 0',
-    'ALTER TABLE incidents ADD COLUMN extra_ambulance_id TEXT'
+    'ALTER TABLE incidents ADD COLUMN extra_ambulance_id TEXT',
+    // A case can carry its own origin and a measured routing set. A demo incident
+    // carries none of these, so the live path is byte-for-byte what it was.
+    'ALTER TABLE incidents ADD COLUMN origin_lat REAL',
+    'ALTER TABLE incidents ADD COLUMN origin_lon REAL',
+    'ALTER TABLE incidents ADD COLUMN origin_label TEXT',
+    'ALTER TABLE incidents ADD COLUMN routing_set TEXT',
+    'ALTER TABLE incidents ADD COLUMN case_ref TEXT',
+    'ALTER TABLE incidents ADD COLUMN freshness_basis TEXT'
   ]) {
     try { db.exec(ddl); } catch { /* column already there */ }
   }
