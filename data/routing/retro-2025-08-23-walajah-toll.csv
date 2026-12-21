@@ -1,0 +1,5 @@
+hospital_id,duration_s,distance_m,engine,retrieved_at,note
+district,264,5300,OSRM /route/v1/driving,2026-12-21,"Walajah toll plaza origin to Government Head Quarters Hospital Walajah: 4.4 min / 5.3 km"
+arogya,1254,20500,OSRM /route/v1/driving,2026-12-21,"Walajah toll plaza origin to CMC Vellore Ranipet Campus: 20.9 min / 20.5 km (exact OSM hospital node 12.9376308, 79.2357002)"
+metro,2922,64200,OSRM /route/v1/driving,2026-12-21,"Walajah toll plaza origin to Government Hospital Sriperumbudur: 48.7 min / 64.2 km"
+city,4614,98400,OSRM /route/v1/driving,2026-12-21,"Walajah toll plaza origin to Kalaignar Centenary Super Speciality Hospital: 76.9 min / 98.4 km"

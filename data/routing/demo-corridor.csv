@@ -1,0 +1,5 @@
+hospital_id,duration_s,distance_m,engine,retrieved_at,note
+district,264,5280,OSRM /route/v1/driving,2026-12-21,"Demo origin (Walajah toll plaza, NH-48) to Government Head Quarters Hospital Walajah: 4.4 min / 5.3 km"
+arogya,1256,20536,OSRM /route/v1/driving,2026-12-21,"Demo origin to CMC Vellore Ranipet Campus: 20.9 min / 20.5 km (exact OSM hospital node 12.9376308, 79.2357002)"
+metro,2921,64250,OSRM /route/v1/driving,2026-12-21,"Demo origin to Government Hospital Sriperumbudur: 48.7 min / 64.3 km (a later run of the same query than the case set, which recorded 64.2 km)"
+city,4614,98379,OSRM /route/v1/driving,2026-12-21,"Demo origin to Kalaignar Centenary Super Speciality Hospital: 76.9 min / 98.4 km"
