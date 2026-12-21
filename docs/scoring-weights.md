@@ -25,7 +25,7 @@ Three things are wrong with them, in order of how much they matter.
 ## The basis each term can actually stand on
 
 Tamil Nadu already writes down what a trauma centre must have. The TAEI manual defines
-Level I to IV centres for the state (`S6`): Level I needs every major specialty in-house,
+Level I to IV centres for the state (`S6`, a draft manual, Version a.3.1, 2017): Level I needs every major specialty in-house,
 Level II needs surgeons, orthopaedists and anaesthetists in-house with an ICU and a blood
 bank, Level III needs round-the-clock physicians, surgeons, an orthopaedist and an
 anaesthetist with limited ICU and diagnostic capacity. The manual also defines the golden
