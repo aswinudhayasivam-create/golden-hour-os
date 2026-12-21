@@ -1,0 +1,56 @@
+{
+  "id": "walajah-2025",
+  "label": "RETROSPECTIVE · NO ONE USED THE SYSTEM IN THIS INCIDENT",
+  "incident": {
+    "title": "Omni-bus overturns near the Walajah toll plaza",
+    "road": "NH-48, Chennai–Bengaluru Highway",
+    "place": "Walajah toll plaza, Ranipet district, Tamil Nadu",
+    "date": "2025-08-23",
+    "time_local": "05:30",
+    "origin": { "lat": 12.9108435, "lon": 79.4010784, "source": "OpenStreetMap node 2288704055, barrier=toll_booth, name=Walajapet Toll" },
+    "summary": "An omni-bus travelling from Bengaluru to Chennai with 28 passengers lost control near the toll plaza and overturned. Passing motorists rescued the injured and took 24 of them to the Government Taluk Hospital in Walajah town, 5.3 km away. No deaths were reported.",
+    "casualties": { "injured": 24, "deaths_reported": 0 },
+    "patient": "anonymous — no casualty is named in this case"
+  },
+  "sources": [
+    { "label": "The Hindu, 24 August 2025", "url": "https://www.thehindu.com/news/national/tamil-nadu/bus-lorry-overturn-in-walajah-ambur-25-injured/article69968695.ece" },
+    { "label": "cmch-vellore.edu, Level 1 Trauma Care Facility at Ranipet Campus", "url": "https://cmch-vellore.edu/2col.aspx?mid=M170807115&pid=P170801015&ptype=CONTENT" },
+    { "label": "CMC Vellore Year Book 2025-2026", "url": "https://www.cmch-vellore.edu/wp-content/uploads/sites/14/2026/11/cmc-year-book-2025-2026.pdf" }
+  ],
+  "routing": {
+    "engine": "OSRM public server, table service, driving profile, free-flow (no traffic model)",
+    "query": "https://router.project-osrm.org/table/v1/driving/79.4010784,12.9108435;79.356932,12.926180;79.2357002,12.9376308;79.9449356,12.9567121;80.2156772,13.0147972?sources=0&destinations=1;2;3;4&annotations=duration,distance",
+    "triage": "CRITICAL",
+    "weights": { "surgeon": 40, "ct": 30, "icu": 15, "ventilator": 5, "etaMultiplier": 2.5 },
+    "hospitals": [
+      { "id": "district", "name": "Government Head Quarters Hospital Walajah", "lat": 12.926180, "lon": 79.356932,
+        "etaMinutes": 4.4, "distanceKm": 5.3, "score": 39.0, "eligible": false,
+        "gateReason": "trauma surgeon not evidenced",
+        "capability": { "traumaSurgeon": "unverified", "ct": "documented" },
+        "note": "330 beds. The DMRHS facility page lists CT SCAN, blood bank, ventilator, laboratory and 108 ambulance. No public record of a trauma surgeon was found; the only staffing document found lists the general surgery post under specialty vacancy, which evidences nothing either way." },
+      { "id": "arogya", "name": "CMC Vellore Ranipet Campus", "lat": 12.9376308, "lon": 79.2357002,
+        "etaMinutes": 20.9, "distanceKm": 20.5, "score": 37.75, "eligible": true, "selected": true,
+        "gateReason": null,
+        "capability": { "traumaSurgeon": "documented", "ct": "documented" },
+        "note": "Level 1 Trauma Care Facility: dedicated ambulance entry, six trauma operation theatres, 24-hour on-site trauma teams, 128-slice full-body CT, 112 ward and ICU beds. Trauma centre head named in The Hindu, 7 November 2022." },
+      { "id": "metro", "name": "Government Hospital Sriperumbudur", "lat": 12.9567121, "lon": 79.9449356,
+        "etaMinutes": 48.7, "distanceKm": 64.2, "score": -106.75, "eligible": false,
+        "gateReason": "surgeon and CT not evidenced",
+        "capability": { "traumaSurgeon": "unverified", "ct": "unverified" } },
+      { "id": "city", "name": "Kalaignar Centenary Super Speciality Hospital", "lat": 13.0147972, "lon": 80.2156772,
+        "etaMinutes": 76.9, "distanceKm": 98.4, "score": -142.25, "eligible": false,
+        "gateReason": "trauma surgeon not evidenced",
+        "capability": { "traumaSurgeon": "unverified", "ct": "documented" } }
+    ],
+    "nearestFirst": { "hospitalId": "district", "etaMinutes": 4.4, "score": 39.0 },
+    "selected": { "hospitalId": "arogya", "etaMinutes": 20.9, "score": 37.75 },
+    "deltaMinutes": 16.5,
+    "deltaText": "Nearest-first sends the casualty to Walajah in 4.4 minutes and scores it higher than CMC. The gate changes the destination: 20.9 minutes, 16.5 minutes further, and what those minutes buy is a documented trauma surgeon, six trauma theatres and a 128-slice CT."
+  },
+  "freshnessLine": "Capability states are taken from public records, not from a facility record made on 23 August 2025. Each documented capability is treated as current for this case; everything else is marked unverified.",
+  "limitation": {
+    "title": "Where this rule has nothing to offer",
+    "body": "From Sriperumbudur the same rule finds nothing evidenced closer than CMC at 66 minutes, against the 32-minute run to Chengalpattu that actually happened in March 2024. The corridor has no evidenced trauma capability between Guindy and Ranipet. The gate is only as good as the record behind it.",
+    "source": "https://www.dtnext.in/news/tamilnadu/lack-of-medical-resources-plagues-patients-at-sriperumbudur-gh-775483"
+  }
+}
