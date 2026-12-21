@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS hospitals (
   id          TEXT PRIMARY KEY,
   name        TEXT NOT NULL,
-  eta_minutes INTEGER NOT NULL,
+  -- Measured drive from the demo origin (data/routing/demo-corridor.csv), so REAL: 4.4 min
+  -- is a measurement, not a rounded stand-in.
+  eta_minutes REAL NOT NULL,
   x           INTEGER,
   y           INTEGER
 );
@@ -60,6 +62,13 @@ CREATE TABLE IF NOT EXISTS incidents (
   guidance_seconds    REAL,
   decision_seconds    REAL,
   qr_token            TEXT UNIQUE,
+  -- Optional case origin and the measured routing set for it. Null on a demo incident.
+  origin_lat          REAL,
+  origin_lon          REAL,
+  origin_label        TEXT,
+  routing_set         TEXT,
+  case_ref            TEXT,
+  freshness_basis     TEXT,
   created_at          INTEGER NOT NULL,
   extra_ambulance     INTEGER NOT NULL DEFAULT 0,
   extra_ambulance_id  TEXT
