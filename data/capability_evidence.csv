@@ -1,18 +1,18 @@
 facility_id,facility_name,field,value,status,source_ids,note,verify_by
 city,Kalaignar Centenary Super Speciality Hospital Guindy,beds,1000,sourced,S7;S8,"1,000 beds, opened 15 June 2023",DMRHS or DME facility return
 city,Kalaignar Centenary Super Speciality Hospital Guindy,operating_theatres,15,sourced,S8,15 operating theatres,departmental return
-city,Kalaignar Centenary Super Speciality Hospital Guindy,icu_beds,50,sourced,S7,50 modern ICU beds reported at the first anniversary,ICU census
+city,Kalaignar Centenary Super Speciality Hospital Guindy,icu_beds,50,sourced,S7,"50 modern ICU beds reported at the first anniversary (S7). The PWD Policy Note 2024-25 describes Block C as having 175 ICU beds (S24). Both are published; the dated, lower figure is used for scoring, and ICU scores on presence only, so the choice changes no routing outcome.",ICU census
 city,Kalaignar Centenary Super Speciality Hospital Guindy,trauma_surgeon,unverified,unverified,,Super-specialty hospital with a neurosurgery department and 24-hour emergency care; no duty roster published,casualty duty roster
-city,Kalaignar Centenary Super Speciality Hospital Guindy,ct,yes,evidenced,S24,"Block C is described in the PWD Policy Note 2024-25 as equipped with investigations including CT and MRI; the Health Minister also cited CT scan volumes in 2024",radiology equipment list
+city,Kalaignar Centenary Super Speciality Hospital Guindy,ct,yes,evidenced,S24,Block C is described in the PWD Policy Note 2024-25 as equipped with investigations including CT and MRI; the Health Minister also cited CT scan volumes in 2024,radiology equipment list
 city,Kalaignar Centenary Super Speciality Hospital Guindy,blood_bank,unknown,not_published,,No public statement of a blood bank or of stock by group,blood bank stock register
 city,Kalaignar Centenary Super Speciality Hospital Guindy,ventilators,unknown,not_published,,Not published,ICU equipment return
 district,Government Head Quarters Hospital Walajah,beds,330,sourced,S1,Finalised bed strength 330,DMRHS return
-district,Government Head Quarters Hospital Walajah,ct,yes,evidenced,S25,"The DMRHS facility page lists CT SCAN; CT is also described there in 2025 and 2026 reporting",site visit
+district,Government Head Quarters Hospital Walajah,ct,yes,evidenced,S25,The DMRHS facility page lists CT SCAN; CT is also described there in 2025 and 2026 reporting,site visit
 district,Government Head Quarters Hospital Walajah,blood_bank,yes,sourced,S1,Blood bank listed in the DMRHS facilities list,stock register
 district,Government Head Quarters Hospital Walajah,ventilators,yes,sourced,S1,Ventilator listed in the DMRHS facilities list,ICU equipment return
 district,Government Head Quarters Hospital Walajah,full_lab,yes,sourced,S1,Full-fledged lab listed,site visit
 district,Government Head Quarters Hospital Walajah,ambulance_108,yes,sourced,S1,108 ambulance listed,site visit
-district,Government Head Quarters Hospital Walajah,trauma_designation,GOI-funded DMS trauma care list,sourced,S6,Listed in the TAEI manual among hospitals funded for trauma care under the Government of India scheme,copy of the sanction
+district,Government Head Quarters Hospital Walajah,trauma_designation,GOI-funded DMS trauma care list,sourced,S6,"Listed in the TAEI manual, page 106, among hospitals funded for trauma care under the Government of India scheme (draft manual, Version a.3.1, 2017)",copy of the sanction
 district,Government Head Quarters Hospital Walajah,trauma_surgeon,unverified,unverified,S6,"The only staffing document found lists the general surgery post under specialty vacancy, which evidences nothing either way: unverified, not absent",casualty duty roster
 district,Government Head Quarters Hospital Walajah,icu_beds,unknown,assumption,,Not published; presence assumed for a 330-bed head quarters hospital,ICU census
 metro,Government Hospital Sriperumbudur,beds,53,sourced,S4;S5,53 beds in the state finalised bed strength list and the December 2024 press release,DMRHS return
@@ -28,3 +28,11 @@ metro,Government Hospital Sriperumbudur,ct,unverified,unverified,S5;S20,"A CT fa
 metro,Government Hospital Sriperumbudur,trauma_surgeon,unverified,unverified,,"No public source evidences surgical cover or its absence; the new block adds an emergency operation theatre but no staffing statement. Unverified, not absent",casualty duty roster
 metro,Government Hospital Sriperumbudur,ventilators,unknown,not_published,,"Equipment list in the press coverage names USG, digital X-ray and dialysis, not ventilator counts",ICU equipment return
 metro,Government Hospital Sriperumbudur,blood_bank,unverified,unverified,S20,A blood storage room is published (S20); whether it is a licensed blood bank is not published. Unverified,blood bank licensing record
+arogya,CMC Vellore Ranipet Campus,beds,1122,sourced,S22,"Ranipet campus total bed strength, CMC Year Book 2025-26",campus return
+arogya,CMC Vellore Ranipet Campus,operating_theatres,6,sourced,S12;S22,Six dedicated trauma operation theatres in the trauma facility,site visit
+arogya,CMC Vellore Ranipet Campus,icu_beds,112,sourced,S12;S22,"112 ward and ICU beds in the trauma facility, combined; an ICU-only count is not published",ICU census
+arogya,CMC Vellore Ranipet Campus,trauma_surgeon,yes,evidenced,S22;S23,"Level 1 trauma facility with 24-hour on-site trauma teams (S22); the centre is headed by general surgeon Dr Sukria Nayak, named in The Hindu, 7 November 2022 (S23). This evidences a service and its named head, not a shift roster",casualty duty roster
+arogya,CMC Vellore Ranipet Campus,ct,yes,evidenced,S12;S22,"128-slice full body CT scanner in the trauma radiology suite (S12, S22)",radiology equipment list
+arogya,CMC Vellore Ranipet Campus,blood_bank,unknown,not_published,,Not published for this campus in the sources reviewed,blood bank stock register
+arogya,CMC Vellore Ranipet Campus,ventilators,unknown,not_published,,Not published,ICU equipment return
+arogya,CMC Vellore Ranipet Campus,trauma_designation,Level 1 trauma care facility,sourced,S12;S22,"CMC describes the Ranipet facility as a Level 1 trauma care centre; it is a private trust hospital and does not appear in the central list of 196 NPPMT&BI trauma care facilities (Rajya Sabha Unstarred Question 2048, 10 March 2026)",site visit
