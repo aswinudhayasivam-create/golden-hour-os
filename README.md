@@ -61,11 +61,16 @@ audit log with a timestamp.
 
 ## Replay results
 
-Replaying the app's two fixture scenarios under a distance-only rule instead of the
-capability gate, both send the patient to City General: nearest, and with neither a
-trauma surgeon nor a CT. The gate sends the first case to Arogya instead, 12 minutes
-out, with both. Two of two replays misroute under distance alone. This is a replay on
-the seeded capability data, not a field measurement.
+The app's worked scenario is one synthetic incident at NH-48 km 112, with the four real
+facilities and their sourced capability rows. Press **Replay** on the Dispatch screen. The
+gate selects CMC Vellore Ranipet at the seeded 14 minutes, the only row whose surgeon and CT
+are both evidenced; Sriperumbudur is nearest at the seeded 8 minutes and fails the gate on
+both fields, Kalaignar fails on the surgeon row, and Walajah is excluded because the demo
+stamps its row 7.5 hours old.
+
+A distance-only rule would send that patient to Sriperumbudur, the nearest facility. This is a
+replay on the seeded capability rows and the seed's fixed minutes, not a field measurement and
+not a road-time comparison; the road-time comparison is the corridor run below.
 
 ## Corridor run: real road times, seeded capability
 
@@ -116,9 +121,10 @@ nothing for a hospital without a surgeon or a CT failing to stabilise the patien
 the harm the minutes do not capture.
 
 Read this with two caveats. The capability fields are still the seed's: only the travel
-times are real, and they are free-flow OSRM times with no traffic model. And the corridor
-run is what exposes the missing ETA ceiling in Known limits: at the Chennai end the gate
-sends a CRITICAL patient 79 minutes down the corridor, past three nearer hospitals.
+times are real, and they are free-flow OSRM times with no traffic model. And this is the run
+that first showed the need for an ETA ceiling, now in the router at 45 minutes for CRITICAL:
+at the Chennai end the gate sent a CRITICAL patient 79 minutes down the corridor, past three
+nearer hospitals, which is why the ceiling exists.
 
 Reproduce:
 
@@ -134,23 +140,24 @@ node scripts/transfer_arm.js          # nearest-then-transfer vs direct -> data/
 - Repository (source of this README): https://github.com/aswinudhayasivam-create/golden-hour-os
 - Live demo (Render, free tier: the first load after idle takes about 30 seconds): https://golden-hour-os-hywk.onrender.com
   - On the Dispatch screen press **Replay** to load the worked scenario. The Hospital console and Admin views read that same incident, so open them after it; sign in with a demo login below if you want the JWT path instead of the demo header.
-- Demo video, 1:58: https://drive.google.com/file/d/1cPaESfddM3-2Cd_mG9bn8jZPn00XWLhN/view
-- Idea submission deck, PDF: https://drive.google.com/file/d/1ZqK2RxZuqT7qDwjlyob2B0YdkIOl24Tp/view
-- Pitch deck, PDF: https://drive.google.com/file/d/19c3TvUVDsN4xvhS5gZl_8PfMrlKQdgeo/view
+- Demo video, 2:21, 1920x1080, narrated, with burned-in captions so it also reads with sound off: `golden-hour-os-demo-v5.mp4`, linked from the submission entry (sha256 cef37061450619a04ff9aa9c0f83381c4e4abd842ce6e2955d65a9df25eab10d). An earlier silent 1:58 cut exists and should not be used; it shows the old build with the fixture hospitals.
+- Pitch deck, 13 slides: `WizTech_GoldenHourOS_PitchDeck_v5.pdf` and `.pptx`, in this folder. This is the current deck.
+- Idea submission deck, the earlier round, unchanged: https://drive.google.com/file/d/1ZqK2RxZuqT7qDwjlyob2B0YdkIOl24Tp/view
 - Submission folder: https://drive.google.com/drive/folders/1bG2WqgYCFTl1R0blY0iaSEXisi3Jlthd
 
 ## Team
 
 Wiz Tech, Madras Institute of Technology, Anna University: Aswin Udhaya Sivam,
 Anbuselvan R, Manoj P, Monish N. The front end in `public/team/` is the team's React
-build, served as delivered except for its API client and the display strings above. The backend in this repository was built to the team's master
-specification.
+build. Its source was recovered from the team's own shipped bundle into `frontend/` (see
+below), and the only behaviour changes are its API client and the display strings above. The
+backend in this repository was built to the team's master specification.
 
 ## Run it
 
 ```bash
 npm install
-npm test              # 32 tests: Section 17 checkboxes as automated tests, plus exact-boundary guards
+npm test              # 42 tests: Section 17 checkboxes as automated tests, plus exact-boundary guards
 npm start             # http://localhost:4000  (app + API on the same origin)
 ```
 
@@ -191,7 +198,7 @@ after any change to the API or the seed.
 | user | password | role |
 | --- | --- | --- |
 | dispatch | `GoldenHour!Dispatch1` | dispatch |
-| hospital | `GoldenHour!Hospital1` | hospital (Arogya) |
+| hospital | `GoldenHour!Hospital1` | hospital (CMC Vellore Ranipet Campus) |
 | admin | `GoldenHour!Admin1` | admin |
 
 Passwords live here only; change them before any real deployment. With
@@ -200,7 +207,7 @@ demo works; set it to `false` and unauthenticated staff calls return 403.
 
 ## Demo status on the deployed instance
 
-The deployed demo runs on seeded capability data, and every capability row carries a confirmation timestamp. The router excludes any hospital whose data is more than six hours old, by design. A demo instance left running overnight will therefore show the router as BLOCKED with an empty table rather than a selected hospital: that is the freshness rule doing its job, not a fault. To bring the routing table back, re-confirm each hospital's capability in the Hospital console (any edit resets that row's freshness), or restart the instance so the seed is stamped again.
+Each visitor gets a fresh session: a cookie and an in-memory database seeded on first request, reset after 20 idle minutes and evicted after 60, capped at 150. So the router table is fresh when a judge opens it, and one visitor's incident is never another's. The six-hour freshness rule still applies inside a session: keep one alive for more than six hours and every row ages out, the router blocks rather than selecting a hospital, and a re-confirm in the Hospital console (any edit resets that row's freshness) brings the table back. That is the rule doing its job, not a fault.
 
 ## What is real and what is simulated
 
@@ -218,10 +225,11 @@ contents. Severity is a GCS-style triage screen, not a diagnosis. Nothing contac
 
 ## Capability data
 
-`data/capability_seed.csv` is the hospital capability table exported from the seed in
-`src/db.js`: ETA, trauma surgeon, CT, ICU beds, ventilators, blood stock per group, the
-data age at seed time, who last confirmed it, and the source document. It is generated
-from the seed, not hand-typed, so it cannot drift from what the service actually uses.
+`data/capability_seed.csv` is the master specification's fixture seed: City General, Metro
+Multispeciality, Arogya Trauma Centre and District Govt. None of the four is a real facility.
+It is kept only so `scripts/analyze_corridor.js` can reproduce the earlier comparison run. The
+app's real seed is `src/db.js`, and its per-hospital view is
+`data/capability_seed_sourced.csv`.
 Freshness is stored as an age in hours because the seed stamps it relative to database
 creation; a production feed would carry an absolute confirmation timestamp.
 
@@ -241,17 +249,22 @@ creation; a production feed would carry an absolute confirmation timestamp.
   line record the request, or record honestly that no unit was free. That unit is not
   separately routed: it has no destination and no ATMIST of its own. It is a request
   for another unit to the same scene, not a parallel incident.
-- The scoring formula has no ETA ceiling: ETA enters only as a penalty (times 2.5 for
- CRITICAL, times 1.5 otherwise), so a CRITICAL patient can be routed past a nearer
- facility that could stabilise them to a distant one that passes the gate. That
- trade-off is a known limitation, not a solved case.
+- The ETA ceiling is a hard stop, and it is blunt. A CRITICAL patient whose best eligible
+ destination is more than 45 minutes away (60 for SERIOUS, 90 for MINOR) is left PENDING
+ for a dispatcher rather than routed. The ceiling does not fall back to a nearer eligible
+ hospital inside the limit; it stops and names that nearer hospital in the blocked reason.
+ Sending the choice to a human with the reason on screen is deliberate, but falling back to
+ the nearest in-ceiling hospital would be a defensible default too, and is not implemented.
 
 ## Contract
 
 Section 11 of the master specification. `GET /state?role=` returns a full role-shaped
 snapshot; every action returns one too. Bystander responses carry no blood group or
 stock, no ATMIST, no routing breakdown and no log — enforced server-side and covered
-by a test. `GET /qr/:token` serves the bystander page with no staff navigation.
+by a test. The bystander page is a hash route, `/#/qr/:token`. The server also answers
+`/qr/:token`, `/dispatch`, `/hospital` and `/admin` with the same app shell, so a printed
+sticker or a bookmark does not 404, but the app reads `location.hash`: a bare path such as
+`/qr/demo-tn-048` renders the home screen, and the working URL is `/#/qr/demo-tn-048`.
 
 ## Deploy (Render, free tier)
 
@@ -281,9 +294,10 @@ demo, because the first load takes roughly 30 seconds to wake.
 
 The seeded capability table is a specification fixture, not evidence: none of the four seed
 institutions is a real facility on this corridor, and the people named as confirmers are
-fixtures too. What replaces it is in `data/sources.csv` (25 sources), `data/capability_evidence.csv` (every field with a
-status and a source), `data/capability_sourced.csv` (the three real facilities on this
-stretch of NH-48) and `docs/capability-evidence.md`. Tamil Nadu publishes facility lists,
+fixtures too. What replaces it is in `data/sources.csv` (28 sources), `data/capability_evidence.csv` (every field with a
+status and a source), `data/capability_seed_sourced.csv` (the four facilities as the app seeds
+them), `data/capability_sourced.csv` (the three government hospitals the corridor run samples)
+and `docs/capability-evidence.md`. Tamil Nadu publishes facility lists,
 bed strength, a facilities list for some hospitals and equipment sanctions. It does not
 publish in-house surgical cover, ICU or ventilator counts, blood stock or confirmation
 timestamps for any hospital on this corridor, which is why some fields are marked as
@@ -326,7 +340,6 @@ node scripts/transfer_arm_v2.js      # scene leg and traffic bands -> data/corri
 node scripts/weight_sensitivity.js   # weight sensitivity -> data/weight_sensitivity.csv
 ```
 
-`docs/deck-changes.md` lists every slide figure this changes.
 
 ## Scalability and cost
 
@@ -342,6 +355,8 @@ What runs today, and what it would take to run one corridor.
 ## Capability is three-state
 
 `trauma_surgeon` and `ct` are stored as `yes`, `no` or `unverified`. Unverified means no public confirmation was found either way, which is not the same as `no`: a notice that does not list a scanner does not say the hospital lacks one. A CRITICAL patient does not pass a hard gate on an unverified capability - we cannot vouch for the one thing the injury needs - but the reason text always says "unverified", the facility stays in the router table with its score, and a dispatcher can still override with a recorded reason. That is the product's own thesis: act on what you can vouch for, and say what you cannot.
+
+A facility confirms its capability at shift change and at a mid-shift check, so no two confirmations are more than four hours apart; the six-hour window is the rule, and that protocol is what keeps it from emptying the table.
 
 ## Frontend source
 

@@ -7,7 +7,7 @@ install, no build step, no separate frontend host.
 
 1. Node.js 22.5 or newer (`node -v`). Everything else comes from npm.
 2. In this folder: `npm install`
-3. `npm test` — expect 30 passing tests.
+3. `npm test` — expect 42 passing tests.
 4. `npm start` — open http://localhost:4000
 
 The app is at `/` (the team's React build). Our own page is at `/app`.
@@ -61,7 +61,7 @@ is prebuilt in `public/team/`, and `npm install` only fetches express and cors. 
 | user | password | role |
 | --- | --- | --- |
 | dispatch | `GoldenHour!Dispatch1` | dispatch |
-| hospital | `GoldenHour!Hospital1` | hospital (Arogya) |
+| hospital | `GoldenHour!Hospital1` | hospital (CMC Vellore Ranipet Campus) |
 | admin | `GoldenHour!Admin1` | admin |
 
 The team's Sign in form posts to `/api/auth/login` and sends the returned JWT as a
@@ -73,4 +73,4 @@ Bearer token on every staff call.
 2. `node scripts/record-fixtures.js` (re-records the fixture snapshots our own page
    replays in `?mock=1` mode)
 3. Restart the service and run the two-screen check: phone at `/#/qr/demo-tn-048`,
-   dispatch at `/#/dispatch`, turn Arogya's CT off, override to City, acknowledge.
+   dispatch at `/#/dispatch`, turn CMC's CT off, override to Sriperumbudur, acknowledge.
